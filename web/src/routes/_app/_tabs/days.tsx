@@ -177,7 +177,7 @@ function Month({ month, days, today, onChangeMonth }: MonthProps) {
       {inMonth.length === 0 && (
         <p className="py-4 text-center text-ink-2">Nothing captured in {monthName}.</p>
       )}
-      {inMonth.map(({ date, status, snippetCount, entryTitle }) => (
+      {inMonth.map(({ date, status, snippetCount, photoCount, entryTitle }) => (
         <DayLinkCard key={date} date={date}>
           <div className="flex items-center justify-between gap-2">
             <p className="eyebrow">
@@ -189,7 +189,10 @@ function Month({ month, days, today, onChangeMonth }: MonthProps) {
             </p>
           </div>
           <h2 className={`text-lg font-semibold ${entryTitle ? '' : 'text-ink-2'}`}>
-            {entryTitle ?? plural(snippetCount, 'snippet')}
+            {entryTitle ??
+              (snippetCount === 0 && photoCount
+                ? plural(photoCount, 'photo')
+                : plural(snippetCount, 'snippet'))}
           </h2>
         </DayLinkCard>
       ))}

@@ -5,6 +5,7 @@ import { daysApi, entriesApi } from '@/lib/api/days';
 import { ApiError } from '@/lib/api/client';
 import type { DaySummary } from '@/lib/api/types';
 import { historyCache, useCachedDays, useSnippetCounts } from '@/lib/history/cache';
+import { usePhotoCounts } from '@/lib/photos';
 import { fetchEntriesFor, mergeHistory, staleEntryDates } from '@/lib/history/days';
 
 /**
@@ -23,7 +24,8 @@ export async function refreshHistory(): Promise<DaySummary[]> {
 export function useHistory() {
   const cached = useCachedDays();
   const counts = useSnippetCounts();
-  const days = useMemo(() => mergeHistory(cached ?? [], counts ?? []), [cached, counts]);
+  const photos = usePhotoCounts();
+  const days = useMemo(() => mergeHistory(cached ?? [], counts ?? [], photos), [cached, counts, photos]);
   return { days, loaded: cached !== undefined && counts !== undefined };
 }
 

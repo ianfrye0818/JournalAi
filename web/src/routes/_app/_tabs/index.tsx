@@ -5,17 +5,21 @@ import { useRef, useState, type KeyboardEvent } from 'react';
 import { toast } from 'sonner';
 
 import { WrapUpCard } from '@/components/day/wrap-up-card';
+import { AddPhotos } from '@/components/photos/add-photos';
+import { PhotoGrid } from '@/components/photos/photo-grid';
 import { Screen } from '@/components/screen';
 import { SnippetCard } from '@/components/snippet-card';
 import { SyncStatus } from '@/components/sync-status';
 import { Button, IconButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/card';
 import { useLocalDate } from '@/hooks/use-local-date';
+import { localDate } from '@/lib/dates';
 import { afterCapture } from '@/lib/days/after-capture';
 import { dayLink } from '@/lib/days/flow';
 import type { Snippet } from '@/lib/db';
 import { fullDay, plural } from '@/lib/format';
 import { getSettings, updateSettings, useSettings } from '@/lib/settings';
+import { usePhotosByDate } from '@/lib/photos';
 import { snippetsRepo, useSnippetsByDate } from '@/lib/snippets';
 
 export const Route = createFileRoute('/_app/_tabs/')({ component: Today });
@@ -25,6 +29,7 @@ function Today() {
   const queryClient = useQueryClient();
   const today = useLocalDate();
   const snippets = useSnippetsByDate(today);
+  const photos = usePhotosByDate(today);
   const { composerDraft } = useSettings();
   const input = useRef<HTMLTextAreaElement>(null);
   const [editing, setEditing] = useState<{ clientId: string; text: string } | null>(null);
@@ -63,12 +68,12 @@ function Today() {
       updateSettings({ composerDraft: typed ? `${text}\n${typed}` : text });
       throw err;
     }
-    const { localDate } = snippet;
+    const { localDate: day } = snippet;
     requestAnimationFrame(() =>
       window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }),
     );
-    void afterCapture(queryClient, localDate).then((reopened) => {
-      if (reopened) void navigate(dayLink(localDate, 'draft'));
+    void afterCapture(queryClient, day).then((reopened) => {
+      if (reopened) void navigate(dayLink(day, 'draft'));
     });
   };
 
@@ -100,7 +105,7 @@ function Today() {
           </div>
         }
       >
-        {snippets?.length === 0 && (
+        {snippets?.length === 0 && photos?.length === 0 && (
           <EmptyState
             icon={PenLineIcon}
             title="Nothing captured yet"
@@ -118,6 +123,7 @@ function Today() {
             }
           />
         ))}
+        <PhotoGrid date={today} />
         {!!snippets?.length && (
           <div className="mt-3">
             <WrapUpCard date={today} />
@@ -136,7 +142,21 @@ function Today() {
                 </Button>
               </div>
             )}
-            <div className="flex items-end gap-2">
+            <div className="flex items-end gap-1">
+              {!editing && (
+                <AddPhotos date={() => localDate(new Date(), getSettings().rolloverHour)}>
+                  {({ icon, busy, onClick }) => (
+                    <IconButton
+                      icon={icon}
+                      label={busy ? 'Adding photos…' : 'Add photos'}
+                      aria-busy={busy}
+                      className={busy ? 'animate-pulse' : undefined}
+                      disabled={busy}
+                      onClick={onClick}
+                    />
+                  )}
+                </AddPhotos>
+              )}
               <textarea
                 ref={input}
                 rows={1}
@@ -145,7 +165,7 @@ function Today() {
                 onKeyDown={onKeyDown}
                 aria-label={editing ? 'Edit snippet' : 'New snippet'}
                 placeholder="What’s happening?"
-                className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none bg-transparent py-2.5 pl-3 placeholder:text-ink-3 focus:outline-none"
+                className="field-sizing-content max-h-40 min-h-11 flex-1 resize-none bg-transparent py-2.5 pl-2 placeholder:text-ink-3 focus:outline-none"
               />
               <IconButton
                 filled

@@ -9,8 +9,11 @@ import { EntryTags } from '@/components/day/entry-tags';
 import { FeedbackSheet } from '@/components/day/feedback-sheet';
 import { describeError, ErrorNote, RetryCard } from '@/components/day/retry-card';
 import { MarkdownView } from '@/components/markdown-view';
+import { AddPhotos } from '@/components/photos/add-photos';
+import { PhotoGrid } from '@/components/photos/photo-grid';
 import { SubScreen } from '@/components/screen';
 import { Button } from '@/components/ui/button';
+import { Chip } from '@/components/ui/chip';
 import { TextArea, TextField } from '@/components/ui/field';
 import { useLocalDate } from '@/hooks/use-local-date';
 import type { Entry } from '@/lib/api/types';
@@ -146,7 +149,19 @@ function Draft() {
       </div>
       <EntryExtras inspiration={entry.inspiration} weather={entry.weather} />
       <MarkdownView source={entry.body} />
+      <PhotoGrid date={date} />
       <EntryTags tags={entry.tags} mood={entry.mood} />
+      <AddPhotos date={() => date}>
+        {({ icon, busy, onClick }) => (
+          <Chip
+            className="self-start"
+            icon={icon}
+            label={busy ? 'Adding…' : 'Add photos'}
+            disabled={busy}
+            onClick={onClick}
+          />
+        )}
+      </AddPhotos>
       <FeedbackSheet
         date={date}
         entry={entry}

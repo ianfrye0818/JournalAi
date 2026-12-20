@@ -1,8 +1,8 @@
 import { addDays } from '@/lib/dates';
-import { filenameFor, renderMarkdown, type ExportDay } from '@/lib/export/markdown';
+import { filenameFor, PHOTO_FOLDER, renderMarkdown, type ExportDay } from '@/lib/export/markdown';
 import type { Settings } from '@/lib/settings';
 
-/** One note per day, flat, named by the filename template. */
+/** One note per day, flat, named by the filename template, with any photos in a folder beside. */
 export async function buildZip(
   days: readonly ExportDay[],
   settings: Pick<Settings, 'filenameTemplate' | 'includeSnippets'>,
@@ -15,6 +15,10 @@ export async function buildZip(
       filenameFor(settings.filenameTemplate, day.date),
       renderMarkdown(day, { includeSnippets: settings.includeSnippets }),
     );
+    for (const { name, bytes } of day.photos ?? []) {
+      // JPEGs don't compress any further.
+      zip.file(`${PHOTO_FOLDER}/${name}`, bytes, { compression: 'STORE' });
+    }
   }
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE' });
   return new Uint8Array(bytes);

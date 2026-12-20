@@ -40,6 +40,14 @@ export const configSchema = z.object({
   VAPID_PUBLIC_KEY: z.string().optional(),
   VAPID_PRIVATE_KEY: z.string().optional(),
 
+  // PHOTOS (Cloudflare R2). Without all four, photos stay on the device that added them.
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_BUCKET: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  // Only for a bucket with a jurisdiction (https://<account>.eu.r2.cloudflarestorage.com).
+  R2_ENDPOINT: z.string().optional(),
+
   // Folder of the built web app; when set, the API serves it on its own origin.
   WEB_DIST: z.string().optional(),
 });

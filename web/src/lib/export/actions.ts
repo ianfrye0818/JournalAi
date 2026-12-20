@@ -3,10 +3,12 @@ import { toast } from 'sonner';
 import type { DayView, Entry } from '@/lib/api/types';
 import { addDays } from '@/lib/dates';
 import { db } from '@/lib/db';
-import { filenameFor, renderMarkdown, type ExportDay } from '@/lib/export/markdown';
+import { filenameFor, renderMarkdown, type ExportDay, type ExportPhoto } from '@/lib/export/markdown';
 import { buildZip, zipName } from '@/lib/export/zip';
+import { plural } from '@/lib/format';
 import { shiftMonth } from '@/lib/history/calendar';
 import { refreshHistory } from '@/lib/history/queries';
+import { photosRepo } from '@/lib/photos';
 import { getSettings } from '@/lib/settings';
 import { snippetsRepo } from '@/lib/snippets';
 
@@ -43,6 +45,24 @@ async function deliver(file: File) {
   }
 }
 
+/** The day's photos, and how many couldn't be had (not on this device, and no download). */
+async function photosFor(date: string) {
+  const photos: ExportPhoto[] = [];
+  let missing = 0;
+  for (const [i, { id }] of (await photosRepo.listByDate(date)).entries()) {
+    try {
+      photos.push({ name: `${date}-${i + 1}.jpg`, bytes: await photosRepo.file(id) });
+    } catch {
+      missing += 1;
+    }
+  }
+  return { photos, missing };
+}
+
+const warnMissing = (missing: number) => {
+  if (missing > 0) toast(`${plural(missing, 'photo')} couldn’t be downloaded and ${missing === 1 ? 'was' : 'were'} left out.`);
+};
+
 /** One day for export. Snippets come from the device, or from the server if it has none. */
 async function toExportDay(date: string, entry: EntryText, serverDay?: DayView): Promise<ExportDay> {
   const local = await snippetsRepo.listByDate(date);
@@ -59,8 +79,17 @@ async function toExportDay(date: string, entry: EntryText, serverDay?: DayView):
 export async function exportDay(date: string, entry: EntryText, serverDay?: DayView) {
   try {
     const { filenameTemplate, includeSnippets } = getSettings();
-    const text = renderMarkdown(await toExportDay(date, entry, serverDay), { includeSnippets });
-    await deliver(new File([text], filenameFor(filenameTemplate, date), { type: 'text/markdown' }));
+    const { photos, missing } = await photosFor(date);
+    const day = { ...(await toExportDay(date, entry, serverDay)), photos };
+    const name = filenameFor(filenameTemplate, date);
+    if (photos.length > 0) {
+      const bytes = await buildZip([day], { filenameTemplate, includeSnippets });
+      await deliver(new File([bytes], name.replace(/\.md$/i, '.zip'), { type: 'application/zip' }));
+    } else {
+      const text = renderMarkdown(day, { includeSnippets });
+      await deliver(new File([text], name, { type: 'text/markdown' }));
+    }
+    warnMissing(missing);
   } catch (err) {
     console.warn('Export failed', err);
     toast.error('Couldn’t export this entry. Try again.');
@@ -75,9 +104,13 @@ export async function exportMonth(month: string) {
     // Offline, it exports what this device already holds.
     await refreshHistory().catch((err) => console.warn('Exporting from the cache', err));
     const days: ExportDay[] = [];
+    let missing = 0;
     for (const entry of await db.entries.where('localDate').between(from, to, true, true).toArray()) {
       const day = await db.days.get(entry.localDate);
-      if (day?.status === 'finalized') days.push(await toExportDay(entry.localDate, entry));
+      if (day?.status !== 'finalized') continue;
+      const found = await photosFor(entry.localDate);
+      missing += found.missing;
+      days.push({ ...(await toExportDay(entry.localDate, entry)), photos: found.photos });
     }
     if (days.length === 0) {
       toast('No days in this month are finalized yet.');
@@ -85,6 +118,7 @@ export async function exportMonth(month: string) {
     }
     const bytes = await buildZip(days, getSettings());
     await deliver(new File([bytes], zipName(from, to), { type: 'application/zip' }));
+    warnMissing(missing);
   } catch (err) {
     console.warn('Export failed', err);
     toast.error('Couldn’t export this month. Try again.');

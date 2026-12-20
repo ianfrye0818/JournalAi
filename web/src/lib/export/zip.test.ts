@@ -23,6 +23,19 @@ describe('buildZip', () => {
   });
 });
 
+it('puts photos in a folder and links them from the note', async () => {
+  const photos = [{ name: '2026-10-01-1.jpg', bytes: new Uint8Array([1, 2, 3]).buffer }];
+  const bytes = await buildZip([{ ...day('2026-10-01', 'First'), photos }], {
+    filenameTemplate: 'YYYY-MM-DD',
+    includeSnippets: false,
+  });
+  const zip = await JSZip.loadAsync(bytes);
+  expect(await zip.file('photos/2026-10-01-1.jpg')!.async('array')).toEqual([1, 2, 3]);
+  expect(await zip.file('2026-10-01.md')!.async('string')).toContain(
+    'Body of First.\n\n![](photos/2026-10-01-1.jpg)\n',
+  );
+});
+
 describe('zipName', () => {
   it('names a whole month by the month', () => {
     expect(zipName('2026-02-01', '2026-02-28')).toBe('journal-2026-02.zip');

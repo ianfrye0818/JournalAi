@@ -35,13 +35,15 @@ export function setUnauthorizedHandler(handler: (() => void) | null) {
 
 type RequestOptions = {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
+  /** Sent as JSON, or as is for a `Blob`. */
   body?: unknown;
   signal?: AbortSignal;
 };
 
-export async function api<T>(path: string, { method = 'GET', body, signal }: RequestOptions = {}): Promise<T> {
+async function send(path: string, { method = 'GET', body, signal }: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = { Accept: 'application/json' };
-  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const file = body instanceof Blob ? body : null;
+  if (body !== undefined) headers['Content-Type'] = file ? file.type : 'application/json';
   // Snapshot the token so a 401 only signs out the session that made the request.
   const token = authToken;
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -51,7 +53,7 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Req
     res = await fetch(`${BASE_URL}${path}`, {
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: file ?? (body === undefined ? undefined : JSON.stringify(body)),
       signal,
     });
   } catch (err) {
@@ -65,8 +67,18 @@ export async function api<T>(path: string, { method = 'GET', body, signal }: Req
     throw new ApiError(res.status, await readErrorMessages(res));
   }
 
+  return res;
+}
+
+export async function api<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const res = await send(path, options);
   if (res.status === 204) return undefined as T;
   return (await res.json()) as T;
+}
+
+/** Downloads a file that needs the bearer token, which an `<img src>` can't send. */
+export async function apiFile(path: string): Promise<ArrayBuffer> {
+  return (await send(path, {})).arrayBuffer();
 }
 
 async function readErrorMessages(res: Response): Promise<string[]> {

@@ -6,6 +6,7 @@ import {
   RefreshCwIcon,
 } from 'lucide-react';
 
+import { usePendingPhotoCount } from '@/lib/photos';
 import { usePendingSnippetCount, useSyncState } from '@/lib/sync';
 import type { SyncPhase } from '@/lib/sync/engine';
 import { cn } from '@/lib/utils';
@@ -30,7 +31,7 @@ function describe(phase: SyncPhase, pending: number) {
 /** Compact sync indicator for the Today header. */
 export function SyncStatus() {
   const { phase } = useSyncState();
-  const { icon: Icon, label } = describe(phase, usePendingSnippetCount());
+  const { icon: Icon, label } = describe(phase, usePendingSnippetCount() + usePendingPhotoCount());
   return (
     <p
       className={cn(

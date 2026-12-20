@@ -7,6 +7,7 @@ import { DaysModule } from './features/days/days.module';
 import { EntriesModule } from './features/entries/entries.module';
 import { HealthModule } from './features/health/health.module';
 import { MonthlySummaryModule } from './features/monthly-summary/monthly-summary.module';
+import { PhotosModule } from './features/photos/photos.module';
 import { PushModule } from './features/push/push.module';
 import { QuestionsModule } from './features/questions/questions.module';
 import { SnippetsModule } from './features/snippets/snippets.module';
@@ -34,6 +35,7 @@ import { GlobalServicesModule } from './services/globalservices.module';
     StyleProfileModule,
     MonthlySummaryModule,
     PushModule,
+    PhotosModule,
     WeatherModule,
   ],
   controllers: [],

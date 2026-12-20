@@ -7,16 +7,19 @@ export type HistoryDay = {
   status: DayStatus;
   /** Live snippets on this device. */
   snippetCount: number;
+  /** Set when the day has photos. */
+  photoCount?: number;
   entryTitle: string | null;
 };
 
 /**
- * Joins the cached server day list with the device's own snippet counts, newest first. Days
- * captured offline aren't on the server yet, so they show up from their snippets alone as `open`.
+ * Joins the cached server day list with the device's own snippet and photo counts, newest
+ * first. Days captured offline aren't on the server yet, so they show up from those alone as `open`.
  */
 export function mergeHistory(
   cached: readonly { localDate: string; status: DayStatus; entryTitle: string | null }[],
   snippetCounts: readonly { localDate: string; count: number }[],
+  photoCounts: readonly { localDate: string; count: number }[] = [],
 ): HistoryDay[] {
   const byDate = new Map<string, HistoryDay>();
   for (const row of cached) {
@@ -32,6 +35,18 @@ export function mergeHistory(
     const day = byDate.get(localDate);
     if (day) day.snippetCount = count;
     else byDate.set(localDate, { date: localDate, status: 'open', snippetCount: count, entryTitle: null });
+  }
+  for (const { localDate, count } of photoCounts) {
+    const day = byDate.get(localDate);
+    if (day) day.photoCount = count;
+    else
+      byDate.set(localDate, {
+        date: localDate,
+        status: 'open',
+        snippetCount: 0,
+        photoCount: count,
+        entryTitle: null,
+      });
   }
   return [...byDate.values()].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0));
 }

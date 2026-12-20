@@ -15,6 +15,7 @@ import { useLocalDate } from '@/hooks/use-local-date';
 import { useAuth } from '@/lib/auth';
 import { filenameFor, filenameTemplateError } from '@/lib/export/markdown';
 import { plural } from '@/lib/format';
+import { usePendingPhotoCount } from '@/lib/photos';
 import { updateSettings, useSettings } from '@/lib/settings';
 import { styleProfileQuery } from '@/lib/style-profile';
 import { usePendingSnippetCount } from '@/lib/sync';
@@ -27,7 +28,9 @@ export const Route = createFileRoute('/_app/_tabs/settings')({ component: Settin
 function Settings() {
   const { user, signOut, deleteAccount, updateProfile } = useAuth();
   const { rolloverHour, timeFormat, includeSnippets } = useSettings();
-  const pending = usePendingSnippetCount();
+  const snippets = usePendingSnippetCount();
+  const photos = usePendingPhotoCount();
+  const pending = snippets + photos;
   const style = useQuery(styleProfileQuery);
   const [busy, setBusy] = useState<'sign-out' | 'delete' | null>(null);
 
@@ -35,7 +38,9 @@ function Settings() {
     const ok =
       pending === 0 ||
       (await confirm({
-        title: `${plural(pending, 'snippet hasn’t', 'snippets haven’t')} synced yet`,
+        title: photos
+          ? `${plural(pending, 'item hasn’t', 'items haven’t')} synced yet`
+          : `${plural(pending, 'snippet hasn’t', 'snippets haven’t')} synced yet`,
         body: 'We’ll try to upload them first. If that fails, they stay on this device until you sign back in to this account.',
         action: 'Sign out',
         destructive: true,
@@ -48,7 +53,7 @@ function Settings() {
   const confirmDelete = async () => {
     const ok = await confirm({
       title: 'Permanently delete account?',
-      body: 'This removes all journal data from the server and this device, including unsynced snippets. Files you exported are not affected. This cannot be undone.',
+      body: 'This removes all journal data from the server and this device, photos and unsynced snippets included. Files you exported are not affected. This cannot be undone.',
       action: 'Delete account',
       destructive: true,
     });

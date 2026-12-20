@@ -190,3 +190,15 @@ export type AnswerPayload = { answer: string } | { skipped: true };
 
 /** Body of `UpdateEntryRequest`; omitted fields are left as they are. */
 export type EntryPatch = { title?: string; body?: string; tags?: string[]; mood?: string };
+
+/** `PhotoResponse` */
+export type RemotePhoto = {
+  id: string;
+  localDate: string;
+  addedAt: string;
+  width: number;
+  height: number;
+};
+
+/** `ListPhotosResponse`. `enabled` is false until the server has somewhere to put photos. */
+export type ListPhotosResponse = { enabled: boolean; photos: RemotePhoto[] };

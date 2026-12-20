@@ -5,6 +5,7 @@ import { authApi } from '@/lib/api/auth';
 import { api, setAuthToken, setUnauthorizedHandler } from '@/lib/api/client';
 import type { Credentials, PasswordReset, User } from '@/lib/api/types';
 import { clearLocalData } from '@/lib/db';
+import { photoSync } from '@/lib/photos';
 import { releasePush, renewPush } from '@/lib/push';
 import { updateSettings } from '@/lib/settings';
 import { getSyncOwner, setSyncOwner, syncEngine } from '@/lib/sync';
@@ -30,6 +31,15 @@ type AuthContextValue = {
   resetPassword: (reset: PasswordReset) => Promise<void>;
   updateProfile: (patch: Partial<Profile>) => Promise<void>;
   deleteAccount: () => Promise<void>;
+};
+
+const startSync = () => {
+  syncEngine.start();
+  photoSync.start();
+};
+const stopSync = () => {
+  syncEngine.stop();
+  photoSync.stop();
 };
 
 const TOKEN_KEY = 'journalai:token';
@@ -68,7 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     applyUser(next);
     setSignedIn(true);
     // Pulls everything after the cursor; on a new device that restores every snippet.
-    syncEngine.start();
+    startSync();
     // Ask the browser not to evict snippets that haven't synced yet.
     void navigator.storage?.persist?.().catch(() => false);
   };
@@ -76,13 +86,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // The token was revoked or expired. Unsynced snippets stay for this account's next sign-in.
     setUnauthorizedHandler(() => {
-      syncEngine.stop();
+      stopSync();
       forgetSession();
     });
 
     let cancelled = false;
     if (storedToken) {
-      syncEngine.start();
+      startSync();
       authApi
         .me()
         .then((me) => {
@@ -96,7 +106,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => {
       cancelled = true;
       setUnauthorizedHandler(null);
-      syncEngine.stop();
+      stopSync();
     };
     // Runs once on mount; everything it calls is stable.
   }, []);
@@ -113,25 +123,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     },
     resetPassword: async (reset) => startSession(await authApi.resetPassword(reset)),
     signOut: async () => {
-      const flushed = await syncEngine.flush();
-      syncEngine.stop();
+      const flushed = (await Promise.all([syncEngine.flush(), photoSync.flush()])).every(Boolean);
+      stopSync();
       await releasePush().catch(() => {});
       // The request reads the token as it starts, so it still carries it.
       authApi.logout().catch(() => {});
       forgetSession();
-      // Only wipe once the server has everything. Otherwise unsynced snippets wait on this device;
+      // Only wipe once the server has everything. Otherwise unsynced snippets and photos wait on this device;
       // signing in as someone else wipes them first (see startSession).
-      if (flushed) await clearLocalData();
+      if (flushed) {
+        await photoSync.settle();
+        await clearLocalData();
+      }
     },
     updateProfile: async (patch) =>
       applyUser(await api<User>('/auth/me', { method: 'PATCH', body: patch })),
     deleteAccount: async () => {
-      syncEngine.stop();
-      await syncEngine.settle();
+      stopSync();
+      await Promise.all([syncEngine.settle(), photoSync.settle()]);
       try {
         await api<void>('/auth/me', { method: 'DELETE' });
       } catch (error) {
-        syncEngine.start();
+        startSync();
         throw error;
       }
       await releasePush().catch(() => {});

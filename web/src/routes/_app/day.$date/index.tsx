@@ -13,6 +13,8 @@ import { EntryExtras } from '@/components/day/entry-extras';
 import { EntryTags } from '@/components/day/entry-tags';
 import { describeError, ErrorNote, RetryCard } from '@/components/day/retry-card';
 import { MarkdownView } from '@/components/markdown-view';
+import { AddPhotos } from '@/components/photos/add-photos';
+import { PhotoGrid } from '@/components/photos/photo-grid';
 import { SubScreen } from '@/components/screen';
 import { SnippetCard } from '@/components/snippet-card';
 import { Button } from '@/components/ui/button';
@@ -24,6 +26,7 @@ import { useDay, useReopenDay } from '@/lib/days/queries';
 import { exportDay } from '@/lib/export/actions';
 import { formatDay } from '@/lib/format';
 import { useCachedDay } from '@/lib/history/cache';
+import { usePhotosByDate } from '@/lib/photos';
 import { useSnippetsByDate } from '@/lib/snippets';
 import { fromRemote } from '@/lib/sync/merge';
 
@@ -39,6 +42,7 @@ function DayPage() {
   const day = useDay(date);
   const cached = useCachedDay(date);
   const local = useSnippetsByDate(date);
+  const photos = usePhotosByDate(date);
   const reopen = useReopenDay(date);
   const [showSnippets, setShowSnippets] = useState(false);
   const [exporting, setExporting] = useState(false);
@@ -49,7 +53,7 @@ function DayPage() {
   const snippets = local?.length
     ? local
     : (day.data?.snippets ?? []).filter((s) => !s.deletedAt).map(fromRemote);
-  const empty = !entry && snippets.length === 0;
+  const empty = !entry && snippets.length === 0 && !photos?.length;
 
   const snippetList = snippets.map((s) => <SnippetCard key={s.clientId} snippet={s} />);
 
@@ -105,10 +109,10 @@ function DayPage() {
       title={formatDay(date, { month: 'short', day: 'numeric', year: 'numeric' })}
       back="/days"
       backLabel="Days"
-      footer={empty ? undefined : footer}
+      footer={entry || snippets.length > 0 ? footer : undefined}
     >
       {empty ? (
-        day.isPending || !cached || !local ? (
+        day.isPending || !cached || !local || !photos ? (
           <>
             <Skeleton className="h-3 w-1/3" />
             <Skeleton className="h-9 w-2/3" />
@@ -146,10 +150,22 @@ function DayPage() {
             <>
               <EntryExtras inspiration={entry.inspiration} weather={entry.weather} />
               <MarkdownView source={entry.body} />
+              <PhotoGrid date={date} />
               <EntryTags tags={entry.tags} mood={entry.mood} />
+              <AddPhotos date={() => date}>
+                {({ icon, busy, onClick }) => (
+                  <Chip
+                    className="self-start"
+                    icon={icon}
+                    label={busy ? 'Adding…' : 'Add photos'}
+                    disabled={busy}
+                    onClick={onClick}
+                  />
+                )}
+              </AddPhotos>
               {snippets.length > 0 && (
                 <Chip
-                  className="mt-2 self-start"
+                  className="self-start"
                   icon={MessageSquareTextIcon}
                   label={`${showSnippets ? 'Hide' : 'Show'} snippets (${snippets.length})`}
                   selected={showSnippets}
@@ -163,9 +179,23 @@ function DayPage() {
               <p className="text-ink-2">
                 {status === 'interviewing'
                   ? 'You’re partway through the questions for this day.'
-                  : 'No entry yet. Wrap up the day to have one written from your snippets.'}
+                  : snippets.length > 0
+                    ? 'No entry yet. Wrap up the day to have one written from your snippets.'
+                    : 'No entry for this day, just photos.'}
               </p>
               {snippetList}
+              <PhotoGrid date={date} />
+              <AddPhotos date={() => date}>
+                {({ icon, busy, onClick }) => (
+                  <Chip
+                    className="self-start"
+                    icon={icon}
+                    label={busy ? 'Adding…' : 'Add photos'}
+                    disabled={busy}
+                    onClick={onClick}
+                  />
+                )}
+              </AddPhotos>
             </>
           )}
         </>

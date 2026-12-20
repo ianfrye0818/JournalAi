@@ -8,6 +8,7 @@ import {
   createOpenApiConfig,
   createValidationPipe,
 } from './config';
+import { MAX_PHOTO_BYTES } from './features/photos/shared/photo';
 import { AppLogger } from './services/applogger.service';
 import { ConfigService } from './services/configService/config.service';
 import { serveWeb } from './web-static';
@@ -26,6 +27,7 @@ async function bootstrap() {
   app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']);
   // Snippet sync batches (up to 200 snippets) outgrow the 100kb default.
   app.useBodyParser('json', { limit: '2mb' });
+  app.useBodyParser('raw', { type: 'image/jpeg', limit: MAX_PHOTO_BYTES });
 
   const configService = app.get(ConfigService);
   const port = configService.get('PORT') ?? 3000;
@@ -36,9 +38,11 @@ async function bootstrap() {
       logger.log({
         params: JSON.stringify(req.params),
         query: JSON.stringify(req.query),
-        body: JSON.stringify(req.body, (key: string, value: unknown) =>
-          key === 'password' ? '[redacted]' : value,
-        ),
+        body: Buffer.isBuffer(req.body)
+          ? `[${req.body.length} bytes]`
+          : JSON.stringify(req.body, (key: string, value: unknown) =>
+              key === 'password' ? '[redacted]' : value,
+            ),
         path: req.path,
         method: req.method,
         ip: req.ip,

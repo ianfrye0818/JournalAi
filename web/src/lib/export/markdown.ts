@@ -8,6 +8,9 @@ import { describeWeather, shortPlace } from '@/lib/weather';
 
 export type ExportSnippet = { text: string; capturedAt: Date };
 
+/** `name` is unique across days, so notes can share one folder of photos. */
+export type ExportPhoto = { name: string; bytes: ArrayBuffer };
+
 export type ExportDay = {
   /** `YYYY-MM-DD` */
   date: string;
@@ -22,10 +25,13 @@ export type ExportDay = {
   /** Written to frontmatter when set. */
   weather?: Weather | null;
   snippets: readonly ExportSnippet[];
+  /** Linked after the entry; the files go in `PHOTO_FOLDER` next to the note. */
+  photos?: readonly ExportPhoto[];
 };
 
 export type RenderOptions = { includeSnippets: boolean };
 
+export const PHOTO_FOLDER = 'photos';
 export const JOURNAL_TAG = 'journal';
 export const DEFAULT_FILENAME_TEMPLATE = 'YYYY-MM-DD';
 
@@ -91,6 +97,9 @@ export function renderMarkdown(day: ExportDay, { includeSnippets }: RenderOption
 
   // With no heading of ours, the body opens with the title, so the quote goes after the entry.
   const sections = heading ? [frontmatter, heading, quote, body] : [frontmatter, body, quote];
+  if (day.photos?.length) {
+    sections.push(day.photos.map((p) => `![](${PHOTO_FOLDER}/${p.name})`).join('\n\n'));
+  }
   if (includeSnippets && day.snippets.length > 0) {
     const sorted = [...day.snippets].sort((a, b) => a.capturedAt.getTime() - b.capturedAt.getTime());
     sections.push(['## Snippets', '', ...sorted.map(snippetItem)].join('\n'));

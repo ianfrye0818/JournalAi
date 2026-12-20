@@ -60,6 +60,7 @@ model User {
     Questions     Question[]
     PushSubscriptions PushSubscription[]
     SignupInvites SignupInvite[]
+    Photos        Photo[]
 
     @@map("user")
 }
@@ -114,11 +115,31 @@ model DailySession {
     Questions Question[]
     Entry     Entry?
     Snippets  Snippet[]
+    Photos    Photo[]
 
     User User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
     @@unique([userId, date])
     @@map("daily_session")
+}
+
+// A photo on a day. The file is in the R2 bucket at `<userId>/<id>.jpg`; a row means it's there.
+model Photo {
+    id        String   @id // generated on the device, makes uploads idempotent
+    addedAt   DateTime // when it was added, set by the device; the display order
+    width     Int
+    height    Int
+    size      Int // bytes
+    createdAt DateTime @default(now())
+    sessionId String
+    userId    String
+
+    User    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+    Session DailySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
+    @@index([sessionId])
+    @@map("photo")
 }
 
 model Question {

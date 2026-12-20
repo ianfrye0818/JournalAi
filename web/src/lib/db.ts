@@ -43,10 +43,30 @@ export type Entry = {
   updatedAt: Date;
 };
 
+export type Photo = {
+  /** Generated on the device; also its id on the server. */
+  id: string;
+  /** The journal day it belongs to. */
+  localDate: string;
+  addedAt: Date;
+  width: number;
+  height: number;
+  /** `pending` waits to upload, and `deleting` waits to be deleted from the server. */
+  status: 'pending' | 'synced' | 'deleting';
+  /** An upload was started, so the server may have it even while it's still pending. */
+  tried?: boolean;
+};
+
+/** The JPEG, as bytes: Safari has lost Blobs stored in IndexedDB. */
+export type PhotoFile = { id: string; bytes: ArrayBuffer; usedAt: number };
+
 export const db = new Dexie('journalai') as Dexie & {
   snippets: EntityTable<SnippetRow, 'clientId'>;
   days: EntityTable<Day, 'localDate'>;
   entries: EntityTable<Entry, 'localDate'>;
+  photos: EntityTable<Photo, 'id'>;
+  /** Apart from `photos`, so listing a day doesn't read every file. Synced ones are a cache. */
+  photoFiles: EntityTable<PhotoFile, 'id'>;
   /** Sync cursor and owner, here so the cursor moves in the same transaction as the rows. */
   kv: Table<{ key: string; value: unknown }, string>;
 };
@@ -56,6 +76,11 @@ db.version(1).stores({
   days: 'localDate',
   entries: 'localDate',
   kv: 'key',
+});
+
+db.version(2).stores({
+  photos: 'id, localDate, status',
+  photoFiles: 'id, usedAt',
 });
 
 /** Deletes everything stored for the account, e.g. when the account on this device changes. */

@@ -39,6 +39,7 @@ The Prisma CLI config is `backend/prisma7.config.ts`. It reads `DATABASE_URL` fr
 - **Features (`src/features/<name>/`).** Each feature has a `<name>.module.ts` and a `<name>.controller.ts`, and the module is registered in `app.module.ts`. Controllers inject `CommandBus`/`QueryBus` from `@nestjs/cqrs`. Business logic is meant to live in command/query handlers registered as module providers, not in services called directly from controllers.
 - **Auth.** Opaque bearer tokens stored in Redis. `AuthGuard` (`src/guards/auth.guard.ts`) is global and skips anything marked `@Public()`. Sign-up needs a one-time invite link (`shared/signup-gate.ts`) except for the first account; `ADMIN_EMAILS` can make links in Settings, and `REGISTRATION_OPEN=true` lets anyone in.
 - **Quote and weather.** The first draft of an entry also stores a quote or Bible verse (`Entry.inspiration`) and a weather snapshot (`Entry.weather`), picked by `days/shared/entry-extras.service.ts` from the user's settings. They never reach the AI, a failed lookup never blocks the draft, and redrafting keeps them. Sources: ZenQuotes, `services/bible-verses.ts`, Open-Meteo (no keys).
+- **Photos.** JPEGs in a private Cloudflare R2 bucket (`services/photo-storage.service.ts`, `features/photos/`), one `Photo` row each, served only through the API. The four `R2_*` settings are optional: without them `GET /photos` answers `enabled: false` and devices keep their photos until it's true. Photos never go to the AI.
 - **Prisma.** The client is generated into `src/generated/prisma` (gitignored) and imported as `@prisma/generated` (tsconfig path). `@src/*` also maps to `src/*`. Re-run `npm run db:generate` after every schema change. Every model has a `userId` relation to `User`, and tables use snake_case names through `@@map`.
 
 ## Web (`cd web`)
@@ -52,6 +53,7 @@ npm run build       # dist/, including the service worker
 
 - **Routes** are files in `src/routes/` (`_app` = signed in, `_auth` = signed out, `_tabs` = with the tab bar). Pages read data through `src/lib/`.
 - **Offline first.** Snippets are written to IndexedDB (`src/lib/db.ts`) and pushed by the sync engine (`src/lib/sync/`); days and entries are a read-through cache. API responses are never cached by the service worker. Device settings and the bearer token are in localStorage.
+- **Photos** (`src/lib/photos/`) are resized to JPEG on the device, saved to IndexedDB and uploaded by their own sync, so they never hold up snippets. Files of uploaded photos are a cache; pending ones are the only copy.
 - **Updates.** `PwaStatus` offers "A new version is ready" and never reloads by itself. `vite dev` has no service worker, so test PWA behaviour with a build.
 - **Colors** are CSS variables in `src/styles.css`, exposed as Tailwind names (`bg-surface`, `text-ink-2`, `bg-accent`).
 - **Icons**: edit `public/icon.svg`, then `npm run generate-pwa-assets`.
