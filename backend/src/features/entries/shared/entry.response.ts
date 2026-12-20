@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import type { Entry } from '@prisma/generated';
+import { EntryInspiration, EntryWeather } from './entry-extras';
 
 export class EntryResponse {
   @ApiProperty({ format: 'uuid' })
@@ -32,6 +33,12 @@ export class EntryResponse {
   })
   model!: string | null;
 
+  @ApiProperty({ type: EntryInspiration, nullable: true })
+  inspiration!: EntryInspiration | null;
+
+  @ApiProperty({ type: EntryWeather, nullable: true })
+  weather!: EntryWeather | null;
+
   @ApiProperty()
   createdAt!: Date;
 
@@ -47,6 +54,8 @@ export class EntryResponse {
       tags: entry.tags,
       mood: entry.mood,
       model: entry.model,
+      inspiration: (entry.inspiration ?? null) as EntryInspiration | null,
+      weather: (entry.weather ?? null) as EntryWeather | null,
       createdAt: entry.createdAt,
       updatedAt: entry.updatedAt,
     };

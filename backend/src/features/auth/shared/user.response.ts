@@ -1,5 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
-import type { User } from '@prisma/generated';
+import { InspirationMode, TemperatureUnit, type User } from '@prisma/generated';
+import { WeatherLocation } from './weather-location';
 
 export class UserResponse {
   @ApiProperty({ format: 'uuid' })
@@ -17,6 +18,30 @@ export class UserResponse {
   @ApiProperty({ description: 'Opted in to the monthly recap email' })
   monthlyRecap!: boolean;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'Evening reminder, `HH:MM` in `timezone`; null when off',
+  })
+  reminderTime!: string | null;
+
+  @ApiProperty({
+    enum: InspirationMode,
+    enumName: 'InspirationMode',
+    description: 'What opens each new entry',
+  })
+  inspirationMode!: InspirationMode;
+
+  @ApiProperty({
+    type: WeatherLocation,
+    nullable: true,
+    description: 'Where the weather on new entries is for; null when off',
+  })
+  weatherLocation!: WeatherLocation | null;
+
+  @ApiProperty({ enum: TemperatureUnit, enumName: 'TemperatureUnit' })
+  temperatureUnit!: TemperatureUnit;
+
   @ApiProperty()
   createdAt!: Date;
 
@@ -27,6 +52,19 @@ export class UserResponse {
       timezone: user.timezone,
       dayRolloverHour: user.dayRolloverHour,
       monthlyRecap: user.monthlyRecap,
+      reminderTime: user.reminderTime,
+      inspirationMode: user.inspirationMode,
+      weatherLocation:
+        user.weatherPlace !== null &&
+        user.weatherLatitude !== null &&
+        user.weatherLongitude !== null
+          ? {
+              name: user.weatherPlace,
+              latitude: user.weatherLatitude,
+              longitude: user.weatherLongitude,
+            }
+          : null,
+      temperatureUnit: user.temperatureUnit,
       createdAt: user.createdAt,
     };
   }

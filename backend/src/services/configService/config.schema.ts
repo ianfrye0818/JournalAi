@@ -22,5 +22,25 @@ export const configSchema = z.object({
   // AI
   ANTHROPIC_API_KEY: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default('claude-sonnet-5-5'),
+
+  // SIGN-UP. Accounts need an invite link (the first one doesn't), since every account can spend
+  // AI credits. ADMIN_EMAILS (comma-separated) can make links; REGISTRATION_OPEN lets anyone in.
+  REGISTRATION_OPEN: z.stringbool().default(false),
+  ADMIN_EMAILS: z
+    .string()
+    .default('')
+    .transform((list) =>
+      list
+        .split(',')
+        .map((email) => email.trim().toLowerCase())
+        .filter(Boolean),
+    ),
+
+  // WEB PUSH (evening reminders). Without both keys, reminders are off.
+  VAPID_PUBLIC_KEY: z.string().optional(),
+  VAPID_PRIVATE_KEY: z.string().optional(),
+
+  // Folder of the built web app; when set, the API serves it on its own origin.
+  WEB_DIST: z.string().optional(),
 });
 export type AppConfig = z.infer<typeof configSchema>;

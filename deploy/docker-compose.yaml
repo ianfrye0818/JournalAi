@@ -1,0 +1,78 @@
+# JournalAI on a server: the app image plus its own Postgres and Redis.
+#
+# Put this file and a filled-in .env (copy .env.example) in one folder, load the image
+# (`gunzip -c journalai-amd64.tar.gz | docker load`), then `docker compose up -d`.
+# Update the same way: load the new image, `docker compose up -d`. Migrations run on start.
+
+name: journalai
+
+services:
+  journalai-db:
+    container_name: journalai-db
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: journalai
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: journalai
+    # No published port: only the app reaches the database, over the compose network.
+    volumes:
+      # Postgres 18+ keeps data under /var/lib/postgresql/<major>/docker.
+      - postgres-data:/var/lib/postgresql
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U journalai -d journalai']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  journalai-redis:
+    container_name: journalai-redis
+    image: redis:8-alpine
+    restart: unless-stopped
+    # Sign-in sessions live here; the append-only file keeps them across restarts.
+    command: ['redis-server', '--appendonly', 'yes']
+    volumes:
+      - redis-data:/data
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  journalai:
+    container_name: journalai
+    image: ${APP_IMAGE:-journalai:amd64}
+    restart: unless-stopped
+    depends_on:
+      journalai-db:
+        condition: service_healthy
+      journalai-redis:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://journalai:${POSTGRES_PASSWORD}@journalai-db:5432/journalai?schema=public
+      REDIS_HOST: journalai-redis
+      REDIS_PORT: 6379
+      API_URL: ${APP_URL:?Set APP_URL in .env}
+      FRONTEND_URL: ${APP_URL}
+      # Accounts need an invite link; these people can make them.
+      ADMIN_EMAILS: ${ADMIN_EMAILS:-}
+      REGISTRATION_OPEN: ${REGISTRATION_OPEN:-false}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-claude-sonnet-5-5}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      FROM_EMAIL: ${FROM_EMAIL:-}
+      VAPID_PUBLIC_KEY: ${VAPID_PUBLIC_KEY:-}
+      VAPID_PRIVATE_KEY: ${VAPID_PRIVATE_KEY:-}
+    # No published port: the reverse proxy reaches it at http://journalai:3000 over this network.
+    # The database and Redis stay on the private default network.
+    networks:
+      - default
+      - proxy
+
+networks:
+  proxy:
+    external: true
+
+volumes:
+  postgres-data:
+  redis-data:

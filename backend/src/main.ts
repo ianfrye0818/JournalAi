@@ -10,6 +10,7 @@ import {
 } from './config';
 import { AppLogger } from './services/applogger.service';
 import { ConfigService } from './services/configService/config.service';
+import { serveWeb } from './web-static';
 
 const logger = new AppLogger('JournalAI');
 
@@ -20,6 +21,9 @@ async function bootstrap() {
   });
 
   app.setGlobalPrefix('api');
+  // Behind a reverse proxy on a private network: read the client IP from X-Forwarded-For, so the
+  // sign-in rate limit isn't shared by everyone. Public addresses can't spoof it.
+  app.set('trust proxy', ['loopback', 'linklocal', 'uniquelocal']);
   // Snippet sync batches (up to 200 snippets) outgrow the 100kb default.
   app.useBodyParser('json', { limit: '2mb' });
 
@@ -49,6 +53,8 @@ async function bootstrap() {
   app.useGlobalPipes(createValidationPipe());
   createOpenApiConfig(configService, app);
   createGlobalFilters(app);
+  const webDist = configService.getAll().WEB_DIST;
+  if (webDist) serveWeb(app, webDist);
   await app.listen(port, () => {
     logger.log(`Server is running on ${port}`);
     logger.log(`Swagger is running on ${port}/api`);

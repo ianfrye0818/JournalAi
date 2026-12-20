@@ -1,0 +1,131 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/newsreader';
+@import '@fontsource-variable/newsreader/wght-italic.css';
+
+/* Light mode is warm paper, dark mode is ink, and both share one terracotta accent. */
+:root {
+  color-scheme: light dark;
+  --ink: #1f1b16;
+  --ink-2: #6b6358;
+  --ink-3: #756d61;
+  --page: #f6f1e8;
+  --surface: #fffcf6;
+  --element: #ede6da;
+  --selected: #e2d9ca;
+  --line: #e3dacb;
+  --accent: #b8532e;
+  --accent-press: #9c4425;
+  --accent-soft: #f3dfd3;
+  --on-accent: #fffcf6;
+  --danger: #b3261e;
+  --on-danger: #fffcf6;
+
+  --tabbar: calc(3.75rem + env(safe-area-inset-bottom));
+  /* Height of the on-screen keyboard; set by useKeyboardInset. */
+  --keyboard: 0px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ink: #ece6dc;
+    --ink-2: #a69e92;
+    --ink-3: #8f877b;
+    --page: #121417;
+    --surface: #1a1d21;
+    --element: #23272c;
+    --selected: #2d3238;
+    --line: #2a2e34;
+    --accent: #e3825c;
+    --accent-press: #ee9a78;
+    --accent-soft: #3a2620;
+    --on-accent: #1a0e09;
+    --danger: #f2b8b5;
+    --on-danger: #1a0e09;
+  }
+}
+
+@media (min-width: 48rem) {
+  :root {
+    --tabbar: 0px;
+  }
+}
+
+@theme inline {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --font-serif: 'Newsreader Variable', ui-serif, Georgia, serif;
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-page: var(--page);
+  --color-surface: var(--surface);
+  --color-element: var(--element);
+  --color-selected: var(--selected);
+  --color-line: var(--line);
+  --color-accent: var(--accent);
+  --color-accent-press: var(--accent-press);
+  --color-accent-soft: var(--accent-soft);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
+}
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-page font-sans text-base text-ink antialiased;
+    min-height: 100dvh;
+  }
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+/* Side padding that clears the notch in landscape, capped to a readable width. */
+@utility page-x {
+  width: 100%;
+  max-width: 42rem;
+  margin-inline: auto;
+  padding-left: max(1rem, env(safe-area-inset-left));
+  padding-right: max(1rem, env(safe-area-inset-right));
+}
+
+@utility eyebrow {
+  font-size: 0.75rem;
+  line-height: 1rem;
+  font-weight: 500;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: var(--ink-2);
+}
+
+@utility display {
+  font-family: var(--font-serif);
+  font-size: 2.125rem;
+  line-height: 2.5rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
+@utility prose-entry {
+  font-family: var(--font-serif);
+  font-size: 1.125rem;
+  line-height: 1.75rem;
+  overflow-wrap: anywhere;
+}

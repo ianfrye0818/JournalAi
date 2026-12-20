@@ -17,6 +17,24 @@ export class UpdateMeHandler implements ICommandHandler<UpdateMeCommand> {
           ...(request.monthlyRecap != null
             ? { monthlyRecap: request.monthlyRecap }
             : {}),
+          // Null is a real value here: it turns the reminder off.
+          ...(request.reminderTime !== undefined
+            ? { reminderTime: request.reminderTime, lastReminderOn: null }
+            : {}),
+          ...(request.inspirationMode != null
+            ? { inspirationMode: request.inspirationMode }
+            : {}),
+          // Null turns the weather off.
+          ...(request.weatherLocation !== undefined
+            ? {
+                weatherPlace: request.weatherLocation?.name ?? null,
+                weatherLatitude: request.weatherLocation?.latitude ?? null,
+                weatherLongitude: request.weatherLocation?.longitude ?? null,
+              }
+            : {}),
+          ...(request.temperatureUnit != null
+            ? { temperatureUnit: request.temperatureUnit }
+            : {}),
         },
       }),
     );

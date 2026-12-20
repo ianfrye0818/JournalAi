@@ -7,9 +7,11 @@ import { DaysModule } from './features/days/days.module';
 import { EntriesModule } from './features/entries/entries.module';
 import { HealthModule } from './features/health/health.module';
 import { MonthlySummaryModule } from './features/monthly-summary/monthly-summary.module';
+import { PushModule } from './features/push/push.module';
 import { QuestionsModule } from './features/questions/questions.module';
 import { SnippetsModule } from './features/snippets/snippets.module';
 import { StyleProfileModule } from './features/style-profile/style-profile.module';
+import { WeatherModule } from './features/weather/weather.module';
 import { AuthGuard } from './guards/auth.guard';
 import { CustomConfigModule } from './services/configService/config.module';
 import { configSchema } from './services/configService/config.schema';
@@ -31,6 +33,8 @@ import { GlobalServicesModule } from './services/globalservices.module';
     AuthModule,
     StyleProfileModule,
     MonthlySummaryModule,
+    PushModule,
+    WeatherModule,
   ],
   controllers: [],
   providers: [{ provide: APP_GUARD, useClass: AuthGuard }],

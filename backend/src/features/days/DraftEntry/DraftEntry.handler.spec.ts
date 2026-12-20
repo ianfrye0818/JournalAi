@@ -7,6 +7,7 @@ import { Test } from '@nestjs/testing';
 import type { DayStatus, Entry } from '@prisma/generated';
 import { AnthropicService } from '@src/services/anthropic.service';
 import { PrismaService } from '@src/services/prisma.service';
+import { EntryExtrasService } from '../shared/entry-extras.service';
 import { DraftEntryCommand } from './DraftEntry.command';
 import { DraftEntryHandler } from './DraftEntry.handler';
 
@@ -23,6 +24,8 @@ const entry = (overrides: Partial<Entry> = {}): Entry => ({
   mood: 'happy',
   model: 'claude-sonnet-5-5',
   flags: null,
+  inspiration: null,
+  weather: null,
   createdAt: new Date('2026-10-26T22:00:00Z'),
   updatedAt: new Date('2026-10-26T22:05:00Z'),
   userId: USER,
@@ -70,6 +73,7 @@ describe(DraftEntryHandler, () => {
     $transaction: jest.fn(),
   };
   const anthropic = { generateStructuredWithModel: jest.fn() };
+  const extras = { collect: jest.fn() };
 
   const run = (feedback?: string) =>
     handler.execute(
@@ -96,6 +100,7 @@ describe(DraftEntryHandler, () => {
     );
     prisma.dailySession.updateMany.mockResolvedValue({ count: 1 });
     prisma.styleProfile.findUnique.mockResolvedValue(null);
+    extras.collect.mockResolvedValue({});
     prisma.entry.upsert.mockImplementation(
       ({ create }: { create: Partial<Entry> }) =>
         Promise.resolve(entry({ ...create, id: 'e-new' })),
@@ -110,6 +115,7 @@ describe(DraftEntryHandler, () => {
         DraftEntryHandler,
         { provide: PrismaService, useValue: prisma },
         { provide: AnthropicService, useValue: anthropic },
+        { provide: EntryExtrasService, useValue: extras },
       ],
     }).compile();
 
@@ -157,6 +163,18 @@ describe(DraftEntryHandler, () => {
       update: draft,
     });
     expect(result).toMatchObject({ id: 'e-new', body: OUTPUT.body });
+  });
+
+  it('saves the quote and weather with the entry', async () => {
+    const previous = entry();
+    const inspiration = { kind: 'verse', text: 'Be still', source: 'Psalm' };
+    prisma.dailySession.findUnique.mockResolvedValue(
+      session({ status: 'drafted', Entry: previous }),
+    );
+    extras.collect.mockResolvedValue({ inspiration });
+
+    await expect(run()).resolves.toMatchObject({ inspiration });
+    expect(extras.collect).toHaveBeenCalledWith(USER, '2026-10-26', previous);
   });
 
   it('can draft straight from an open day, skipping the interview', async () => {

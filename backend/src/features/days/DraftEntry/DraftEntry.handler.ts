@@ -14,6 +14,7 @@ import {
   buildDraftSystem,
   draftOutputSchema,
 } from '../prompts/draft.prompt';
+import { EntryExtrasService } from '../shared/entry-extras.service';
 import { DraftEntryCommand } from './DraftEntry.command';
 import { DraftEntryResponse } from './DraftEntry.response';
 
@@ -29,6 +30,7 @@ export class DraftEntryHandler implements ICommandHandler<
   constructor(
     private readonly prisma: PrismaService,
     private readonly anthropic: AnthropicService,
+    private readonly entryExtras: EntryExtrasService,
   ) {}
 
   async execute({
@@ -64,6 +66,8 @@ export class DraftEntryHandler implements ICommandHandler<
     }
 
     const feedback = request.feedback?.trim() || undefined;
+    // Alongside the AI call, so it adds no waiting. It never rejects.
+    const extrasPromise = this.entryExtras.collect(userId, date, session.Entry);
     const { output, model } = await this.anthropic.generateStructuredWithModel({
       label: 'draft',
       system: buildDraftSystem(style),
@@ -90,6 +94,7 @@ export class DraftEntryHandler implements ICommandHandler<
       tags: normalizeTags(output.tags),
       mood: output.mood.trim().toLowerCase() || null,
       model,
+      ...(await extrasPromise),
     };
     const entry = await this.prisma.$transaction(async (tx) => {
       // Conditional, so a finalize that landed while the AI was writing isn't silently undone.

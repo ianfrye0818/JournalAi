@@ -16,10 +16,16 @@ export class ConfigService {
     envFile?: string,
   ) {
     this.schema = schema;
-    const env = envFile
-      ? dotenv.config({ path: envFile, quiet: true }).parsed
-      : process.env;
-    this.validatedEnv = this.schema.parse(env);
+    const env =
+      (envFile
+        ? dotenv.config({ path: envFile, quiet: true }).parsed
+        : process.env) ?? {};
+    // Docker Compose passes options left out of .env as empty strings; those mean "not set".
+    this.validatedEnv = this.schema.parse(
+      Object.fromEntries(
+        Object.entries(env).filter(([, value]) => value !== ''),
+      ),
+    );
   }
 
   get<K extends keyof AppConfig>(key: K): AppConfig[K] {
