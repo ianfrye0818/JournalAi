@@ -68,6 +68,8 @@ docker save journalai:amd64 | gzip | ssh docker-external 'gunzip | docker load'
 ssh docker-external 'cd /docker/docker-compose/journalai && docker compose up -d'
 ```
 
+Backups: `deploy/backup/` has the scripts cron runs on the server (installed in `~/scripts`): a nightly database dump, kept there and on the Unraid share, and a morning check that alerts the admins' phones through `dist/alert-admins.js`. Photos in R2 aren't included.
+
 ## Mobile (`cd mobile`)
 
 Read `mobile/AGENTS.md` before touching Expo code. The main points:

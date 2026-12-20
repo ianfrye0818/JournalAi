@@ -3,7 +3,12 @@ import { ConfigService } from '@src/services/configService/config.service';
 import { sendNotification, WebPushError } from 'web-push';
 
 export type PushTarget = { endpoint: string; p256dh: string; auth: string };
-export type PushMessage = { title: string; body: string; url: string };
+export type PushMessage = {
+  title: string;
+  body: string;
+  url: string;
+  tag?: string;
+};
 
 /** `gone` means the browser dropped the subscription and it should be forgotten. */
 export type PushResult = 'sent' | 'gone' | 'failed';
@@ -42,7 +47,11 @@ export class PushSender {
     return this.vapid?.publicKey ?? null;
   }
 
-  async send(target: PushTarget, message: PushMessage): Promise<PushResult> {
+  async send(
+    target: PushTarget,
+    message: PushMessage,
+    ttlSeconds = TTL_SECONDS,
+  ): Promise<PushResult> {
     if (!this.vapid) return 'failed';
     try {
       await sendNotification(
@@ -53,7 +62,7 @@ export class PushSender {
         JSON.stringify(message),
         {
           vapidDetails: this.vapid,
-          TTL: TTL_SECONDS,
+          TTL: ttlSeconds,
           timeout: TIMEOUT_MS,
           urgency: 'high',
         },
