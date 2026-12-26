@@ -1,10 +1,9 @@
-import { useQueryClient } from '@tanstack/react-query';
-import { createFileRoute, useNavigate } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { ArrowUpIcon, CheckIcon, PenLineIcon } from 'lucide-react';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { toast } from 'sonner';
 
-import { WrapUpCard } from '@/components/day/wrap-up-card';
+import { DayWrittenCard, WrapUpCard } from '@/components/day/wrap-up-card';
 import { AddPhotos } from '@/components/photos/add-photos';
 import { PhotoGrid } from '@/components/photos/photo-grid';
 import { Screen } from '@/components/screen';
@@ -14,8 +13,7 @@ import { Button, IconButton } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/card';
 import { useLocalDate } from '@/hooks/use-local-date';
 import { localDate } from '@/lib/dates';
-import { afterCapture } from '@/lib/days/after-capture';
-import { dayLink } from '@/lib/days/flow';
+import { useDayStatus } from '@/lib/days/queries';
 import type { Snippet } from '@/lib/db';
 import { fullDay, plural } from '@/lib/format';
 import { getSettings, updateSettings, useSettings } from '@/lib/settings';
@@ -25,9 +23,8 @@ import { snippetsRepo, useSnippetsByDate } from '@/lib/snippets';
 export const Route = createFileRoute('/_app/_tabs/')({ component: Today });
 
 function Today() {
-  const navigate = useNavigate();
-  const queryClient = useQueryClient();
   const today = useLocalDate();
+  const status = useDayStatus(today);
   const snippets = useSnippetsByDate(today);
   const photos = usePhotosByDate(today);
   const { composerDraft } = useSettings();
@@ -60,21 +57,16 @@ function Today() {
   const addSnippet = async () => {
     // Emptied before saving, so typing the next one right away isn't wiped by this one finishing.
     updateSettings({ composerDraft: '' });
-    let snippet: Snippet;
     try {
-      snippet = await snippetsRepo.add(text);
+      await snippetsRepo.add(text);
     } catch (err) {
       const typed = getSettings().composerDraft;
       updateSettings({ composerDraft: typed ? `${text}\n${typed}` : text });
       throw err;
     }
-    const { localDate: day } = snippet;
     requestAnimationFrame(() =>
       window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }),
     );
-    void afterCapture(queryClient, day).then((reopened) => {
-      if (reopened) void navigate(dayLink(day, 'draft'));
-    });
   };
 
   const onKeyDown = (event: KeyboardEvent) => {
@@ -89,6 +81,15 @@ function Today() {
     setEditing({ clientId, text: current });
     input.current?.focus();
   };
+
+  // Nothing shows until the status is known, so a finalized day never flashes its snippets.
+  if (!status || status === 'finalized') {
+    return (
+      <Screen eyebrow={fullDay(today)} title="Today" headerRight={<SyncStatus />}>
+        {status && <DayWrittenCard date={today} />}
+      </Screen>
+    );
+  }
 
   return (
     <>

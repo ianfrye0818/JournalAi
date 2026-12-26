@@ -1,8 +1,8 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 
 import { daysApi, entriesApi, questionsApi } from '@/lib/api/days';
-import type { AnswerPayload, DayView, EntryPatch } from '@/lib/api/types';
-import { historyCache } from '@/lib/history/cache';
+import type { AnswerPayload, DayStatus, DayView, EntryPatch } from '@/lib/api/types';
+import { historyCache, useCachedDay } from '@/lib/history/cache';
 import { refreshHistory } from '@/lib/history/queries';
 
 /**
@@ -54,6 +54,16 @@ export function useDay(date: string, { enabled = true }: { enabled?: boolean } =
     },
     enabled,
   });
+}
+
+/**
+ * The day's status from the server, or this device's copy while loading or offline. Undefined only
+ * until that copy is read.
+ */
+export function useDayStatus(date: string): DayStatus | undefined {
+  const { data } = useDay(date);
+  const cached = useCachedDay(date);
+  return data?.status ?? (cached && (cached.day?.status ?? 'open'));
 }
 
 /** Refreshes the cached history; read the days themselves through `useHistory`. */

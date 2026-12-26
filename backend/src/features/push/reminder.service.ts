@@ -48,6 +48,36 @@ export function dueReminder(
   return before.date !== today.date && at > before.minutes ? before.date : null;
 }
 
+/** The journal day a reminder is about: before the rollover hour it's still the day before. */
+export function journalDay(
+  date: string,
+  reminderTime: string,
+  rolloverHour: number,
+): string {
+  if (toMinutes(reminderTime) >= rolloverHour * 60) return date;
+  const day = new Date(`${date}T00:00:00Z`);
+  day.setUTCDate(day.getUTCDate() - 1);
+  return day.toISOString().slice(0, 10);
+}
+
+/** Names the waiting snippets if there are any. Otherwise it's a nudge to write something. */
+function reminderMessage(day: string, snippets: number) {
+  if (snippets === 0) {
+    return {
+      title: 'A moment for your day',
+      body: 'Take a few minutes to wrap up today’s journal.',
+      url: '/',
+    };
+  }
+  const waiting = snippets === 1 ? '1 snippet is' : `${snippets} snippets are`;
+  return {
+    title: 'Wrap up your day',
+    body: `${waiting} waiting to become today’s entry.`,
+    // The day itself, so it still opens the right one the next morning.
+    url: `/day/${day}`,
+  };
+}
+
 @Injectable()
 export class ReminderService {
   private readonly logger = new Logger(ReminderService.name);
@@ -69,6 +99,7 @@ export class ReminderService {
       select: {
         id: true,
         timezone: true,
+        dayRolloverHour: true,
         reminderTime: true,
         lastReminderOn: true,
         PushSubscriptions: true,
@@ -83,21 +114,24 @@ export class ReminderService {
           where: { id: user.id },
           data: { lastReminderOn: date },
         });
-        const written = await this.prisma.dailySession.count({
+        const day = journalDay(date, user.reminderTime!, user.dayRolloverHour);
+        const session = await this.prisma.dailySession.findUnique({
           where: {
-            userId: user.id,
-            date: new Date(`${date}T00:00:00Z`),
-            status: 'finalized',
+            userId_date: {
+              userId: user.id,
+              date: new Date(`${day}T00:00:00Z`),
+            },
+          },
+          select: {
+            status: true,
+            _count: { select: { Snippets: { where: { deletedAt: null } } } },
           },
         });
-        if (written) continue;
+        if (session?.status === 'finalized') continue;
+        const message = reminderMessage(day, session?._count.Snippets ?? 0);
 
         for (const target of user.PushSubscriptions) {
-          const result = await this.sender.send(target, {
-            title: 'A moment for your day',
-            body: 'Take a few minutes to wrap up today’s journal.',
-            url: '/',
-          });
+          const result = await this.sender.send(target, message);
           if (result === 'gone') {
             await this.prisma.pushSubscription.deleteMany({
               where: { id: target.id },
