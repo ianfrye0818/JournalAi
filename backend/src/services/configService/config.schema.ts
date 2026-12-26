@@ -22,6 +22,8 @@ export const configSchema = z.object({
   // AI
   ANTHROPIC_API_KEY: z.string().optional(),
   ANTHROPIC_MODEL: z.string().default('claude-sonnet-5-5'),
+  // Cheaper model for background work: picking memories out of finished days.
+  ANTHROPIC_SMALL_MODEL: z.string().default('claude-haiku-5-5'),
 
   // SIGN-UP. Accounts need an invite link (the first one doesn't), since every account can spend
   // AI credits. ADMIN_EMAILS (comma-separated) can make links; REGISTRATION_OPEN lets anyone in.

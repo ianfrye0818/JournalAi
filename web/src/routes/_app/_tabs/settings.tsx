@@ -12,6 +12,7 @@ import { Card } from '@/components/ui/card';
 import { confirm } from '@/components/ui/confirm';
 import { TextField } from '@/components/ui/field';
 import { useLocalDate } from '@/hooks/use-local-date';
+import { memoriesQuery } from '@/lib/api/memories';
 import { useAuth } from '@/lib/auth';
 import { filenameFor, filenameTemplateError } from '@/lib/export/markdown';
 import { plural } from '@/lib/format';
@@ -32,6 +33,7 @@ function Settings() {
   const photos = usePendingPhotoCount();
   const pending = snippets + photos;
   const style = useQuery(styleProfileQuery);
+  const memories = useQuery(memoriesQuery);
   const [busy, setBusy] = useState<'sign-out' | 'delete' | null>(null);
 
   const confirmSignOut = async () => {
@@ -101,6 +103,17 @@ function Settings() {
                 : style.data?.samples || style.data?.notes
                   ? 'Personalized'
                   : 'Not set'
+          }
+        />
+        <LinkRow
+          to="/settings/memory"
+          label="Memory"
+          value={
+            memories.isPending
+              ? '…'
+              : memories.isError
+                ? 'Unavailable'
+                : plural(memories.data.length, 'fact')
           }
         />
         <LinkRow
@@ -209,7 +222,12 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
 }
 
 type LinkRowProps = {
-  to: '/settings/day' | '/settings/style' | '/settings/extras' | '/settings/reminder';
+  to:
+    | '/settings/day'
+    | '/settings/style'
+    | '/settings/memory'
+    | '/settings/extras'
+    | '/settings/reminder';
   label: string;
   value: string;
 };

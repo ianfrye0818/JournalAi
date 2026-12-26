@@ -21,6 +21,7 @@ import { Route as AppTabsSettingsRouteImport } from './routes/_app/_tabs/setting
 import { Route as AppDayDateRouteImport } from './routes/_app/day.$date'
 import { Route as AppSettingsDayRouteImport } from './routes/_app/settings/day'
 import { Route as AppSettingsExtrasRouteImport } from './routes/_app/settings/extras'
+import { Route as AppSettingsMemoryRouteImport } from './routes/_app/settings/memory'
 import { Route as AppSettingsReminderRouteImport } from './routes/_app/settings/reminder'
 import { Route as AppSettingsStyleRouteImport } from './routes/_app/settings/style'
 import { Route as AppDayDateIndexRouteImport } from './routes/_app/day.$date/index'
@@ -85,6 +86,11 @@ const AppSettingsExtrasRoute = AppSettingsExtrasRouteImport.update({
   path: '/settings/extras',
   getParentRoute: () => AppRoute,
 } as any)
+const AppSettingsMemoryRoute = AppSettingsMemoryRouteImport.update({
+  id: '/settings/memory',
+  path: '/settings/memory',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppSettingsReminderRoute = AppSettingsReminderRouteImport.update({
   id: '/settings/reminder',
   path: '/settings/reminder',
@@ -126,6 +132,7 @@ export interface FileRoutesByFullPath {
   '/day/$date': typeof AppDayDateRouteWithChildren
   '/settings/day': typeof AppSettingsDayRoute
   '/settings/extras': typeof AppSettingsExtrasRoute
+  '/settings/memory': typeof AppSettingsMemoryRoute
   '/settings/reminder': typeof AppSettingsReminderRoute
   '/settings/style': typeof AppSettingsStyleRoute
   '/day/$date/draft': typeof AppDayDateDraftRoute
@@ -142,6 +149,7 @@ export interface FileRoutesByTo {
   '/settings': typeof AppTabsSettingsRoute
   '/settings/day': typeof AppSettingsDayRoute
   '/settings/extras': typeof AppSettingsExtrasRoute
+  '/settings/memory': typeof AppSettingsMemoryRoute
   '/settings/reminder': typeof AppSettingsReminderRoute
   '/settings/style': typeof AppSettingsStyleRoute
   '/day/$date/draft': typeof AppDayDateDraftRoute
@@ -162,6 +170,7 @@ export interface FileRoutesById {
   '/_app/day/$date': typeof AppDayDateRouteWithChildren
   '/_app/settings/day': typeof AppSettingsDayRoute
   '/_app/settings/extras': typeof AppSettingsExtrasRoute
+  '/_app/settings/memory': typeof AppSettingsMemoryRoute
   '/_app/settings/reminder': typeof AppSettingsReminderRoute
   '/_app/settings/style': typeof AppSettingsStyleRoute
   '/_app/_tabs/': typeof AppTabsIndexRoute
@@ -182,6 +191,7 @@ export interface FileRouteTypes {
     | '/day/$date'
     | '/settings/day'
     | '/settings/extras'
+    | '/settings/memory'
     | '/settings/reminder'
     | '/settings/style'
     | '/day/$date/draft'
@@ -198,6 +208,7 @@ export interface FileRouteTypes {
     | '/settings'
     | '/settings/day'
     | '/settings/extras'
+    | '/settings/memory'
     | '/settings/reminder'
     | '/settings/style'
     | '/day/$date/draft'
@@ -217,6 +228,7 @@ export interface FileRouteTypes {
     | '/_app/day/$date'
     | '/_app/settings/day'
     | '/_app/settings/extras'
+    | '/_app/settings/memory'
     | '/_app/settings/reminder'
     | '/_app/settings/style'
     | '/_app/_tabs/'
@@ -317,6 +329,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsExtrasRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/settings/memory': {
+      id: '/_app/settings/memory'
+      path: '/settings/memory'
+      fullPath: '/settings/memory'
+      preLoaderRoute: typeof AppSettingsMemoryRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/settings/reminder': {
       id: '/_app/settings/reminder'
       path: '/settings/reminder'
@@ -400,6 +419,7 @@ interface AppRouteChildren {
   AppDayDateRoute: typeof AppDayDateRouteWithChildren
   AppSettingsDayRoute: typeof AppSettingsDayRoute
   AppSettingsExtrasRoute: typeof AppSettingsExtrasRoute
+  AppSettingsMemoryRoute: typeof AppSettingsMemoryRoute
   AppSettingsReminderRoute: typeof AppSettingsReminderRoute
   AppSettingsStyleRoute: typeof AppSettingsStyleRoute
 }
@@ -409,6 +429,7 @@ const AppRouteChildren: AppRouteChildren = {
   AppDayDateRoute: AppDayDateRouteWithChildren,
   AppSettingsDayRoute: AppSettingsDayRoute,
   AppSettingsExtrasRoute: AppSettingsExtrasRoute,
+  AppSettingsMemoryRoute: AppSettingsMemoryRoute,
   AppSettingsReminderRoute: AppSettingsReminderRoute,
   AppSettingsStyleRoute: AppSettingsStyleRoute,
 }
