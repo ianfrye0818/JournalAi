@@ -1,4 +1,3 @@
-import { Switch } from '@base-ui/react/switch';
 import { useQuery } from '@tanstack/react-query';
 import { createFileRoute, Link } from '@tanstack/react-router';
 import { ChevronRightIcon, LogOutIcon } from 'lucide-react';
@@ -11,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { confirm } from '@/components/ui/confirm';
 import { TextField } from '@/components/ui/field';
+import { ToggleRow } from '@/components/ui/toggle-row';
 import { useLocalDate } from '@/hooks/use-local-date';
 import { memoriesQuery } from '@/lib/api/memories';
 import { useAuth } from '@/lib/auth';
@@ -109,11 +109,13 @@ function Settings() {
           to="/settings/memory"
           label="Memory"
           value={
-            memories.isPending
-              ? '…'
-              : memories.isError
-                ? 'Unavailable'
-                : plural(memories.data.length, 'fact')
+            user && !user.memoryEnabled
+              ? 'Off'
+              : memories.isPending
+                ? '…'
+                : memories.isError
+                  ? 'Unavailable'
+                  : plural(memories.data.length, 'fact')
           }
         />
         <LinkRow
@@ -241,32 +243,5 @@ function LinkRow({ to, label, value }: LinkRowProps) {
         <ChevronRightIcon aria-hidden className="size-4 text-ink-3" />
       </span>
     </Link>
-  );
-}
-
-type ToggleRowProps = {
-  label: string;
-  hint?: string;
-  checked: boolean;
-  disabled?: boolean;
-  onChange: (checked: boolean) => void;
-};
-
-function ToggleRow({ label, hint, checked, disabled, onChange }: ToggleRowProps) {
-  return (
-    <label className={row}>
-      <span>
-        {label}
-        {hint && <span className="block text-sm text-ink-3">{hint}</span>}
-      </span>
-      <Switch.Root
-        checked={checked}
-        disabled={disabled}
-        onCheckedChange={onChange}
-        className="flex h-7 w-12 shrink-0 rounded-full bg-selected p-0.5 transition-colors data-checked:bg-accent data-disabled:opacity-50"
-      >
-        <Switch.Thumb className="size-6 rounded-full bg-surface shadow-sm transition-transform data-checked:translate-x-5" />
-      </Switch.Root>
-    </label>
   );
 }

@@ -10,9 +10,11 @@ import { Button, IconButton } from '@/components/ui/button';
 import { Card, EmptyState, Skeleton } from '@/components/ui/card';
 import { confirm } from '@/components/ui/confirm';
 import { focusEnd, TextArea } from '@/components/ui/field';
+import { ToggleRow } from '@/components/ui/toggle-row';
 import { memoriesApi, memoriesQuery } from '@/lib/api/memories';
 import type { Memory, MemoryCategory, MemoryPatch } from '@/lib/api/types';
 import { formatDay } from '@/lib/format';
+import { useAuth } from '@/lib/auth';
 import { messageFor } from '@/lib/utils';
 
 export const Route = createFileRoute('/_app/settings/memory')({ component: MemorySettings });
@@ -30,12 +32,31 @@ const categories: [MemoryCategory, string][] = [
 /** What the AI remembers from past days, to fix or remove. */
 function MemorySettings() {
   const query = useQuery(memoriesQuery);
+  const { user, updateProfile } = useAuth();
+  const enabled = user?.memoryEnabled ?? true;
+  const toggle = useMutation({
+    mutationFn: (memoryEnabled: boolean) => updateProfile({ memoryEnabled }),
+    onError: (err) => toast.error(messageFor(err)),
+  });
   return (
     <SubScreen title="Memory" back="/settings" backLabel="Settings">
       <p className="text-ink-2">
         After each day ends, the AI keeps a few facts from it so its questions make sense later. Fix
         anything it got wrong.
       </p>
+      <Card className="py-2">
+        <ToggleRow
+          label="Remember things from my journal"
+          hint={
+            enabled
+              ? undefined
+              : 'Nothing new is saved, and questions don’t use what’s below. Days you write now stay unread when you turn this back on, unless you edit them later.'
+          }
+          checked={enabled}
+          disabled={!user || toggle.isPending}
+          onChange={(on) => toggle.mutate(on)}
+        />
+      </Card>
       {query.isPending ? (
         <Card>
           <Skeleton />
@@ -51,7 +72,11 @@ function MemorySettings() {
         <EmptyState
           icon={BrainIcon}
           title="Nothing remembered yet"
-          description="Facts from your journal show up here the day after you write them."
+          description={
+            enabled
+              ? 'Facts from your journal show up here the day after you write them.'
+              : 'Memory is off.'
+          }
         />
       ) : (
         <>
@@ -68,7 +93,40 @@ function MemorySettings() {
           />
         </>
       )}
+      <ClearButton />
     </SubScreen>
+  );
+}
+
+/** Always there: forgotten facts aren't listed, and this is what deletes them. */
+function ClearButton() {
+  const queryClient = useQueryClient();
+  const clear = useMutation({
+    mutationFn: memoriesApi.clear,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries(memoriesQuery);
+      toast.success('Memory cleared.');
+    },
+    onError: (err) => toast.error(messageFor(err)),
+  });
+  const confirmClear = async () => {
+    const ok = await confirm({
+      title: 'Clear all memory?',
+      body: 'This permanently deletes everything the AI remembers about you, including the hidden notes of facts you told it to forget. Those could be saved again if you write about them. Your entries don’t change.',
+      action: 'Clear memory',
+      destructive: true,
+    });
+    if (ok) clear.mutate();
+  };
+  return (
+    <Button
+      variant="ghost"
+      className="self-center text-danger"
+      loading={clear.isPending}
+      onClick={() => void confirmClear()}
+    >
+      Clear all memory
+    </Button>
   );
 }
 
@@ -104,7 +162,7 @@ function MemoryItem({ memory }: { memory: Memory }) {
   const confirmRemove = async () => {
     const ok = await confirm({
       title: 'Forget this?',
-      body: `“${memory.text}” won’t be used again. A hidden note of it stays so the AI doesn’t save it again. Your entries don’t change.`,
+      body: `“${memory.text}” won’t be used in questions again. A hidden copy is kept and shown to the AI only so it doesn’t save it again; “Clear all memory” deletes that too. Your entries don’t change.`,
       action: 'Forget',
       destructive: true,
     });

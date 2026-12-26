@@ -1,4 +1,5 @@
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
+import { setMemoryEnabled } from '@src/features/memories/shared/memory-switch';
 import { PrismaService } from '@src/services/prisma.service';
 import { UserResponse } from '../shared/user.response';
 import { UpdateMeCommand } from './UpdateMe.command';
@@ -6,6 +7,9 @@ import { UpdateMeCommand } from './UpdateMe.command';
 export class UpdateMeHandler implements ICommandHandler<UpdateMeCommand> {
   constructor(private readonly prisma: PrismaService) {}
   async execute({ userId, request }: UpdateMeCommand) {
+    if (request.memoryEnabled != null) {
+      await setMemoryEnabled(this.prisma, userId, request.memoryEnabled);
+    }
     return UserResponse.from(
       await this.prisma.user.update({
         where: { id: userId },

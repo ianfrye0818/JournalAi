@@ -10,6 +10,7 @@ export const makeUser = (overrides: Partial<User> = {}): User => ({
   monthlyRecap: false,
   reminderTime: null,
   lastReminderOn: null,
+  memoryEnabled: true,
   memoryLockedUntil: null,
   memoriesTidiedFor: null,
   inspirationMode: 'either',

@@ -15,7 +15,7 @@ export type KnownMemory = Pick<
   'text' | 'category' | 'status' | 'lastMentionedOn'
 >;
 
-/** What was known before `date`; interviewing an old day doesn't look ahead. */
+/** Empty when memory is off. What was known before `date`; interviewing an old day doesn't look ahead. */
 export const loadMemoriesForInterview = (
   prisma: PrismaService,
   userId: string,
@@ -24,6 +24,7 @@ export const loadMemoriesForInterview = (
   prisma.memory.findMany({
     where: {
       userId,
+      User: { memoryEnabled: true },
       firstMentionedOn: { lt: date },
       OR: [
         { status: 'active' },

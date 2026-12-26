@@ -20,6 +20,8 @@ export type User = {
   dayRolloverHour: number;
   /** Opted in to the monthly recap email. */
   monthlyRecap: boolean;
+  /** Whether the AI keeps facts from past days and uses them in interviews. */
+  memoryEnabled: boolean;
   /** Evening reminder, `HH:MM` in `timezone`; null when off. */
   reminderTime: string | null;
   inspirationMode: InspirationMode;

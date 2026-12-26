@@ -30,6 +30,14 @@ const LEASE_MS = HOUR_MS;
 /** Most existing memories the AI sees, newest first. */
 const MAX_KNOWN = 300;
 
+/** The right to change one user's memories. Clearing them or turning memory off takes it away. */
+type Lease = {
+  /** Before each AI call. Throws when the lease is gone. */
+  renew: () => Promise<void>;
+  /** First in each transaction that saves, so nothing is saved after the lease is gone. */
+  assertHeld: (tx: Prisma.TransactionClient) => Promise<void>;
+};
+
 type MemoryUser = Pick<User, 'id' | 'timezone' | 'dayRolloverHour'>;
 
 const earlier = (a: Date, b: Date) => (a < b ? a : b);
@@ -61,7 +69,7 @@ export class MemoryService {
   @Cron('0 20 * * * *', { waitForCompletion: true })
   async run(now = new Date()): Promise<void> {
     const users = await this.prisma.user.findMany({
-      where: { isActive: true },
+      where: { isActive: true, memoryEnabled: true },
       select: {
         id: true,
         timezone: true,
@@ -77,14 +85,14 @@ export class MemoryService {
         const tidy = user.memoriesTidiedFor !== month;
         if (days.length === 0 && !tidy) continue;
 
-        await this.withLease(user.id, async (renew) => {
+        await this.withLease(user.id, async (lease) => {
           for (const { id } of days) {
-            await renew();
-            await this.memorizeDay(user.id, id);
+            await lease.renew();
+            await this.memorizeDay(user.id, id, lease);
           }
           if (tidy) {
-            await renew();
-            await this.tidy(user.id, today);
+            await lease.renew();
+            await this.tidy(user.id, today, lease);
           }
         });
       } catch (error) {
@@ -102,21 +110,21 @@ export class MemoryService {
     now = new Date(),
   ): Promise<void> {
     const today = currentDay(now, user);
-    const done = await this.withLease(user.id, async (renew) => {
+    const done = await this.withLease(user.id, async (lease) => {
       const days = await this.prisma.dailySession.findMany({
         where: { userId: user.id, date: { lt: localDateToDb(today) } },
         orderBy: { date: 'asc' },
         select: { id: true, date: true },
       });
       for (const { id, date } of days) {
-        await renew();
-        await this.memorizeDay(user.id, id);
+        await lease.renew();
+        await this.memorizeDay(user.id, id, lease);
         onDay(dbToLocalDate(date));
       }
-      await renew();
-      await this.tidy(user.id, today);
+      await lease.renew();
+      await this.tidy(user.id, today, lease);
     });
-    if (!done) throw new Error('The app is updating these memories; try later');
+    if (!done) throw new Error('Memory is off, or being updated right now');
   }
 
   /** Finished days never read, or changed since. Oldest first. */
@@ -141,7 +149,11 @@ export class MemoryService {
       ORDER BY s."date"`;
   }
 
-  private async memorizeDay(userId: string, sessionId: string): Promise<void> {
+  private async memorizeDay(
+    userId: string,
+    sessionId: string,
+    lease: Lease,
+  ): Promise<void> {
     // Taken before reading, so an edit made while the AI works makes the day due again.
     const memorizedAt = new Date();
     const session = await this.prisma.dailySession.findFirst({
@@ -201,6 +213,7 @@ export class MemoryService {
 
     const { date } = session;
     await this.prisma.$transaction(async (tx) => {
+      await lease.assertHeld(tx);
       const updated = new Set<Memory>();
       for (const { number, ...fields } of output.update) {
         const memory = known[number - 1];
@@ -239,7 +252,11 @@ export class MemoryService {
   }
 
   /** Merges duplicates and settles what's long over, so the list stays short. */
-  private async tidy(userId: string, today: string): Promise<void> {
+  private async tidy(
+    userId: string,
+    today: string,
+    lease: Lease,
+  ): Promise<void> {
     const known = await this.known(userId);
     let output: TidyOutput = { merge: [], resolve: [] };
     if (known.length > 1) {
@@ -258,6 +275,7 @@ export class MemoryService {
     }
 
     await this.prisma.$transaction(async (tx) => {
+      await lease.assertHeld(tx);
       const used = new Set<Memory>();
       for (const { numbers, ...fields } of output.merge) {
         const group = [...new Set(numbers)].map((n) => known[n - 1]);
@@ -298,38 +316,49 @@ export class MemoryService {
     });
   }
 
-  /** Runs `work` unless another process holds the user's lease; says whether it ran. */
+  /** Runs `work` unless memory is off or another process has the lease; says whether it ran. */
   private async withLease(
     userId: string,
-    work: (renew: () => Promise<void>) => Promise<void>,
+    work: (lease: Lease) => Promise<void>,
   ): Promise<boolean> {
     const next = () => new Date(Date.now() + LEASE_MS);
-    let lease = next();
+    let until = next();
     const { count } = await this.prisma.user.updateMany({
       where: {
         id: userId,
+        memoryEnabled: true,
         OR: [
           { memoryLockedUntil: null },
           { memoryLockedUntil: { lt: new Date() } },
         ],
       },
-      data: { memoryLockedUntil: lease },
+      data: { memoryLockedUntil: until },
     });
     if (count === 0) return false;
 
     try {
-      await work(async () => {
-        const renewed = next();
-        const held = await this.prisma.user.updateMany({
-          where: { id: userId, memoryLockedUntil: lease },
-          data: { memoryLockedUntil: renewed },
+      const extend = async (
+        client: Prisma.TransactionClient,
+        memoryLockedUntil: Date,
+      ) => {
+        const held = await client.user.updateMany({
+          where: { id: userId, memoryLockedUntil: until },
+          data: { memoryLockedUntil },
         });
         if (held.count === 0) throw new Error('Lost the memory lease');
-        lease = renewed;
+      };
+      await work({
+        renew: async () => {
+          const renewed = next();
+          await extend(this.prisma, renewed);
+          until = renewed;
+        },
+        // Writes the same time: that locks the row, so a clear can't slip in before the commit.
+        assertHeld: (tx) => extend(tx, until),
       });
     } finally {
       await this.prisma.user.updateMany({
-        where: { id: userId, memoryLockedUntil: lease },
+        where: { id: userId, memoryLockedUntil: until },
         data: { memoryLockedUntil: null },
       });
     }

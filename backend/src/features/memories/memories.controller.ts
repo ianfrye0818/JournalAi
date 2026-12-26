@@ -15,6 +15,7 @@ import {
   CurrentUser,
   type AuthUser,
 } from '@src/decorators/current-user.decorator';
+import { ClearMemoriesCommand } from './ClearMemories/ClearMemories.command';
 import { DeleteMemoryCommand } from './DeleteMemory/DeleteMemory.command';
 import { ListMemoriesQuery } from './ListMemories/ListMemories.query';
 import { ListMemoriesResponse } from './ListMemories/ListMemories.response';
@@ -44,6 +45,13 @@ export class MemoriesController {
     @Body() body: UpdateMemoryRequest,
   ): Promise<UpdateMemoryResponse> {
     return this.commandBus.execute(new UpdateMemoryCommand(user.id, id, body));
+  }
+
+  @Delete()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse()
+  async clear(@CurrentUser() user: AuthUser): Promise<void> {
+    await this.commandBus.execute(new ClearMemoriesCommand(user));
   }
 
   @Delete(':id')

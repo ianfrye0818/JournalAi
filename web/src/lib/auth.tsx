@@ -15,6 +15,7 @@ type Profile = Pick<
   | 'dayRolloverHour'
   | 'timezone'
   | 'monthlyRecap'
+  | 'memoryEnabled'
   | 'reminderTime'
   | 'inspirationMode'
   | 'weatherLocation'

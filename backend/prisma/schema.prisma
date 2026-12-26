@@ -65,6 +65,7 @@ model User {
     weatherLatitude  Float?
     weatherLongitude Float?
     temperatureUnit  TemperatureUnit @default(fahrenheit)
+    memoryEnabled     Boolean   @default(true)
     memoryLockedUntil DateTime? // lease, so two processes don't update one person's memories at once
     memoriesTidiedFor String? // local `YYYY-MM` of the last monthly tidy-up
     createdAt       DateTime @default(now())

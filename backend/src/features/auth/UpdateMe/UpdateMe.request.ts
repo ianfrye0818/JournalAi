@@ -24,6 +24,9 @@ export class UpdateMeRequest {
   @IsOptional()
   @IsBoolean()
   monthlyRecap?: boolean;
+  @IsOptional()
+  @IsBoolean()
+  memoryEnabled?: boolean;
   /** `HH:MM` in the account's timezone; null turns the reminder off. */
   @IsOptional()
   @Matches(/^([01]\d|2[0-3]):[0-5]\d$/)

@@ -67,6 +67,7 @@ describe(RegisterHandler, () => {
         timezone: user.timezone,
         dayRolloverHour: user.dayRolloverHour,
         monthlyRecap: false,
+        memoryEnabled: true,
         reminderTime: null,
         inspirationMode: 'either',
         weatherLocation: null,

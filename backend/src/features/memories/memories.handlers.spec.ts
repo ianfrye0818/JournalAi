@@ -1,6 +1,10 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
+import { makeUser } from '@src/features/auth/shared/user.fixture';
+import { ClearMemoriesCommand } from './ClearMemories/ClearMemories.command';
+import { ClearMemoriesHandler } from './ClearMemories/ClearMemories.handler';
+import { setMemoryEnabled } from './shared/memory-switch';
 import { DeleteMemoryCommand } from './DeleteMemory/DeleteMemory.command';
 import { DeleteMemoryHandler } from './DeleteMemory/DeleteMemory.handler';
 import { UpdateMemoryCommand } from './UpdateMemory/UpdateMemory.command';
@@ -61,6 +65,50 @@ describe('memory handlers', () => {
     expect(errors({ status: 'resolved' })).toBe(0);
     expect(errors({ status: 'forgotten' })).toBe(1);
     expect(errors({ text: null })).toBe(1);
+  });
+
+  describe('clearing and switching', () => {
+    const tx = {
+      user: { updateMany: jest.fn() },
+      memory: { deleteMany: jest.fn() },
+      dailySession: { updateMany: jest.fn() },
+    };
+    const client = {
+      $transaction: (fn: (db: typeof tx) => unknown) => fn(tx),
+    } as never;
+
+    beforeEach(() => tx.user.updateMany.mockResolvedValue({ count: 1 }));
+
+    it('clears everything, stops a running job, and skips past days', async () => {
+      const user = makeUser();
+      await new ClearMemoriesHandler(client).execute(
+        new ClearMemoriesCommand(user),
+      );
+      expect(tx.user.updateMany).toHaveBeenCalledWith({
+        where: { id: user.id },
+        data: { memoryLockedUntil: null },
+      });
+      expect(tx.memory.deleteMany).toHaveBeenCalledWith({
+        where: { userId: user.id },
+      });
+      expect(tx.dailySession.updateMany).toHaveBeenCalledWith({
+        where: { userId: user.id, date: { lt: expect.any(Date) as unknown } },
+        data: { memorizedAt: expect.any(Date) as unknown },
+      });
+    });
+
+    it('skips the days written while off only when it really turns on', async () => {
+      await setMemoryEnabled(client, 'u', false);
+      tx.user.updateMany.mockResolvedValueOnce({ count: 0 });
+      await setMemoryEnabled(client, 'u', true); // already on
+      expect(tx.dailySession.updateMany).not.toHaveBeenCalled();
+
+      await setMemoryEnabled(client, 'u', true);
+      expect(tx.dailySession.updateMany).toHaveBeenCalledWith({
+        where: { userId: 'u' },
+        data: { memorizedAt: expect.any(Date) as unknown },
+      });
+    });
   });
 
   it('remembers what was removed, so it is not saved again', async () => {
