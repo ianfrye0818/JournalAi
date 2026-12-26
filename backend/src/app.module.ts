@@ -6,6 +6,7 @@ import { AuthModule } from './features/auth/auth.module';
 import { DaysModule } from './features/days/days.module';
 import { EntriesModule } from './features/entries/entries.module';
 import { HealthModule } from './features/health/health.module';
+import { MemoriesModule } from './features/memories/memories.module';
 import { MonthlySummaryModule } from './features/monthly-summary/monthly-summary.module';
 import { PhotosModule } from './features/photos/photos.module';
 import { PushModule } from './features/push/push.module';
@@ -34,6 +35,7 @@ import { GlobalServicesModule } from './services/globalservices.module';
     AuthModule,
     StyleProfileModule,
     MonthlySummaryModule,
+    MemoriesModule,
     PushModule,
     PhotosModule,
     WeatherModule,

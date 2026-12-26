@@ -33,6 +33,22 @@ enum TemperatureUnit {
     celsius
 }
 
+enum MemoryCategory {
+    person
+    health
+    work
+    plan
+    home
+    interest
+    other
+}
+
+enum MemoryStatus {
+    active
+    resolved // over or settled; still known for a while, so it isn't asked about again
+    forgotten // removed by the user; kept only so the AI doesn't save it again
+}
+
 model User {
     id              String   @id @default(uuid())
     email           String   @unique
@@ -49,6 +65,8 @@ model User {
     weatherLatitude  Float?
     weatherLongitude Float?
     temperatureUnit  TemperatureUnit @default(fahrenheit)
+    memoryLockedUntil DateTime? // lease, so two processes don't update one person's memories at once
+    memoriesTidiedFor String? // local `YYYY-MM` of the last monthly tidy-up
     createdAt       DateTime @default(now())
     updatedAt       DateTime @updatedAt
 
@@ -61,6 +79,7 @@ model User {
     PushSubscriptions PushSubscription[]
     SignupInvites SignupInvite[]
     Photos        Photo[]
+    Memories      Memory[]
 
     @@map("user")
 }
@@ -110,6 +129,7 @@ model DailySession {
     createdAt      DateTime  @default(now())
     updatedAt      DateTime  @updatedAt
     finalizedAt    DateTime?
+    memorizedAt    DateTime? // when the day was last read for memories; later edits make it due again
     userId         String
 
     Questions Question[]
@@ -121,6 +141,25 @@ model DailySession {
 
     @@unique([userId, date])
     @@map("daily_session")
+}
+
+/// A short fact worth knowing on later days, such as "Stubbed left toe". The AI picks them out of
+/// finished days; the user can fix or remove them.
+model Memory {
+    id               String         @id @default(uuid())
+    text             String
+    category         MemoryCategory
+    status           MemoryStatus   @default(active)
+    firstMentionedOn DateTime       @db.Date // journal days, like DailySession.date
+    lastMentionedOn  DateTime       @db.Date
+    createdAt        DateTime       @default(now())
+    updatedAt        DateTime       @updatedAt
+    userId           String
+
+    User User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId, status, lastMentionedOn])
+    @@map("memory")
 }
 
 // A photo on a day. The file is in the R2 bucket at `<userId>/<id>.jpg`; a row means it's there.

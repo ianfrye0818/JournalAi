@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common';
 import { CommandHandler, ICommandHandler } from '@nestjs/cqrs';
 import { DayStatus } from '@prisma/generated';
+import { loadMemoriesForInterview } from '@src/features/memories/shared/known-memories';
 import { QuestionResponse } from '@src/features/questions/shared/question.response';
 import { localDateToDb } from '@src/features/snippets/shared/local-date';
 import { AnthropicService } from '@src/services/anthropic.service';
@@ -66,6 +67,11 @@ export class StartInterviewRoundHandler implements ICommandHandler<
     }
 
     const round = session.interviewRound + 1;
+    const memories = await loadMemoriesForInterview(
+      this.prisma,
+      userId,
+      session.date,
+    );
     const output = await this.anthropic.generateStructured({
       label: 'interview',
       system: INTERVIEW_SYSTEM_PROMPT,
@@ -79,6 +85,7 @@ export class StartInterviewRoundHandler implements ICommandHandler<
             timezone,
             snippets: session.Snippets,
             priorQuestions: session.Questions,
+            memories,
           }),
         },
       ],

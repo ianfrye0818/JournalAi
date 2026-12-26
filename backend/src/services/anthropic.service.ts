@@ -18,6 +18,8 @@ export type StructuredRequest<T extends z.ZodType> = {
   schema: T;
   maxTokens?: number;
   effort?: 'low' | 'medium' | 'high';
+  /** `small` is the cheap model, for background work. */
+  tier?: 'main' | 'small';
 };
 
 export type StructuredResult<T> = {
@@ -36,12 +38,19 @@ class UnusableResponseError extends Error {
   }
 }
 
+/** The AI answered, but not usefully, and asking again now won't help. An outage isn't this. */
+export class UnusableAiResponseException extends BadGatewayException {
+  constructor() {
+    super('The AI returned an unusable response');
+  }
+}
+
 /** Server-side Claude client. The API key never leaves the backend. */
 @Injectable()
 export class AnthropicService {
   private readonly logger = new AppLogger(AnthropicService.name);
   private readonly client: Anthropic;
-  private readonly model: string;
+  private readonly models: Record<'main' | 'small', string>;
 
   constructor(configService: ConfigService) {
     // Without ANTHROPIC_API_KEY the SDK falls back to its own credential chain (e.g. `ant auth login`).
@@ -50,7 +59,10 @@ export class AnthropicService {
         ? configService.get('ANTHROPIC_API_KEY')
         : undefined,
     });
-    this.model = configService.get('ANTHROPIC_MODEL');
+    this.models = {
+      main: configService.get('ANTHROPIC_MODEL'),
+      small: configService.get('ANTHROPIC_SMALL_MODEL'),
+    };
   }
 
   /**
@@ -84,7 +96,7 @@ export class AnthropicService {
           `[${request.label}] unusable response (attempt ${attempt}/${MAX_ATTEMPTS}): ${error.message}`,
         );
         if (!error.retryable || attempt >= MAX_ATTEMPTS) {
-          throw new BadGatewayException('The AI returned an unusable response');
+          throw new UnusableAiResponseException();
         }
       }
     }
@@ -97,16 +109,20 @@ export class AnthropicService {
     schema,
     maxTokens = 16_000,
     effort = 'medium',
+    tier = 'main',
   }: StructuredRequest<T>): Promise<StructuredResult<z.infer<T>>> {
     const response = await this.client.beta.messages.create({
-      model: this.model,
+      model: this.models[tier],
       max_tokens: maxTokens,
       system,
       messages,
       output_config: { effort, format: betaZodOutputFormat(schema) },
       // On a policy decline, let the API re-run the request on its default fallback model.
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
+      // Haiku has no server-side fallback.
+      ...(tier === 'main' && {
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default' as const,
+      }),
     });
     this.logUsage(label, response);
 

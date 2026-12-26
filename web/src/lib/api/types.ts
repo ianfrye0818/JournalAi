@@ -202,3 +202,20 @@ export type RemotePhoto = {
 
 /** `ListPhotosResponse`. `enabled` is false until the server has somewhere to put photos. */
 export type ListPhotosResponse = { enabled: boolean; photos: RemotePhoto[] };
+
+export type MemoryCategory = 'person' | 'health' | 'work' | 'plan' | 'home' | 'interest' | 'other';
+
+/** `MemoryResponse`: a fact the AI keeps from past days. */
+export type Memory = {
+  id: string;
+  text: string;
+  category: MemoryCategory;
+  /** Resolved once it's over: healed, finished, cancelled. */
+  status: 'active' | 'resolved';
+  /** Journal days, `YYYY-MM-DD`. */
+  firstMentionedOn: string;
+  lastMentionedOn: string;
+};
+
+/** Body of `UpdateMemoryRequest`; omitted fields are left as they are. */
+export type MemoryPatch = Partial<Pick<Memory, 'text' | 'status'>>;

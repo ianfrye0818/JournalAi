@@ -33,6 +33,7 @@ export class FakeSnippetPrisma {
             createdAt: now,
             updatedAt: now,
             finalizedAt: null,
+            memorizedAt: null,
           };
           this.sessions.push(session);
         }

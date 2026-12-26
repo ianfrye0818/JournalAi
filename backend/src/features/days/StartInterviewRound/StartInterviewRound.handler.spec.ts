@@ -44,6 +44,7 @@ const session = (
 ) => ({
   id: SESSION,
   userId: USER,
+  date: new Date('2026-10-26T00:00:00Z'),
   status: 'open' as DayStatus,
   interviewRound: 0,
   Snippets: [snippet('Coffee with Sam', '2026-10-26T14:00:00Z')],
@@ -56,6 +57,7 @@ describe(StartInterviewRoundHandler, () => {
   const prisma = {
     dailySession: { findUnique: jest.fn(), updateMany: jest.fn() },
     question: { createManyAndReturn: jest.fn() },
+    memory: { findMany: jest.fn() },
     $transaction: jest.fn(),
   };
   const anthropic = { generateStructured: jest.fn() };
@@ -73,6 +75,7 @@ describe(StartInterviewRoundHandler, () => {
       (fn: (tx: typeof prisma) => unknown) => fn(prisma),
     );
     prisma.dailySession.updateMany.mockResolvedValue({ count: 1 });
+    prisma.memory.findMany.mockResolvedValue([]);
     prisma.question.createManyAndReturn.mockImplementation(
       ({ data }: { data: Omit<Question, 'id'>[] }) =>
         Promise.resolve(
@@ -156,6 +159,38 @@ describe(StartInterviewRoundHandler, () => {
       'How was the coffee with Sam?',
       'Where did you meet?',
     ]);
+  });
+
+  it('tells the AI what earlier days said', async () => {
+    prisma.dailySession.findUnique.mockResolvedValue(
+      session({ Snippets: [snippet('Toe feels better', '2026-10-26T14:00Z')] }),
+    );
+    prisma.memory.findMany.mockResolvedValue([
+      {
+        text: 'Stubbed left toe on the bed frame',
+        category: 'health',
+        status: 'active',
+        lastMentionedOn: new Date('2026-10-25T00:00:00Z'),
+      },
+    ]);
+    anthropic.generateStructured.mockResolvedValue({ questions: [] });
+
+    await run();
+
+    const [{ messages }] = anthropic.generateStructured.mock.calls[0] as [
+      { messages: { content: string }[] },
+    ];
+    expect(messages[0].content).toContain(
+      'Stubbed left toe on the bed frame (health, active, last mentioned 2026-10-25)',
+    );
+    const [[query]] = prisma.memory.findMany.mock.calls as [
+      [{ where: object }],
+    ];
+    // Only this user's, and only from before the day being written.
+    expect(query.where).toMatchObject({
+      userId: USER,
+      firstMentionedOn: { lt: new Date('2026-10-26T00:00:00Z') },
+    });
   });
 
   it('includes earlier answers in round 2 and marks it ready to draft', async () => {

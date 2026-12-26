@@ -33,7 +33,10 @@ describe(AnthropicService, () => {
     const config = {
       has: () => true,
       get: (key: string) =>
-        key === 'ANTHROPIC_MODEL' ? 'claude-sonnet-5-5' : 'sk-ant-test',
+        ({
+          ANTHROPIC_MODEL: 'claude-sonnet-5-5',
+          ANTHROPIC_SMALL_MODEL: 'claude-haiku-5-5',
+        })[key] ?? 'sk-ant-test',
     } as unknown as ConfigService;
     service = new AnthropicService(config);
     // Swap the real SDK call for a mock; nothing here should reach the network.
@@ -58,6 +61,17 @@ describe(AnthropicService, () => {
       fallbacks: 'default',
       output_config: { format: { type: 'json_schema' } },
     });
+  });
+
+  it('uses the small model without a server-side fallback, which it lacks', async () => {
+    create.mockResolvedValue(message('{"items":[]}'));
+
+    await service.generateStructured({ ...request, tier: 'small' });
+
+    const [params] = create.mock.calls[0] as [object];
+    expect(params).toMatchObject({ model: 'claude-haiku-5-5' });
+    expect(params).not.toHaveProperty('fallbacks');
+    expect(params).not.toHaveProperty('betas');
   });
 
   it('reports the model that answered, which may be a fallback', async () => {
