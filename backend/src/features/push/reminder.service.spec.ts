@@ -1,6 +1,6 @@
 import { PrismaService } from '@src/services/prisma.service';
 import { PushSender } from './push-sender';
-import { dueReminder, ReminderService } from './reminder.service';
+import { dueReminder, journalDay, ReminderService } from './reminder.service';
 import { PUSH_ENDPOINT } from './SavePushSubscription/SavePushSubscription.request';
 
 const NY = 'America/New_York';
@@ -15,6 +15,17 @@ describe('dueReminder', () => {
     ['past midnight, too late', '2026-12-20T05:25:00Z', '23:50', null],
   ])('%s', (_name, now, time, expected) => {
     expect(dueReminder(new Date(now), NY, time)).toBe(expected);
+  });
+});
+
+describe('journalDay', () => {
+  it.each([
+    ['evening', '2026-12-19', '20:00', 4, '2026-12-19'],
+    ['after midnight, before rollover', '2027-01-01', '00:30', 4, '2026-12-31'],
+    ['at the rollover hour', '2026-12-19', '04:00', 4, '2026-12-19'],
+    ['midnight rollover', '2026-12-19', '00:30', 0, '2026-12-19'],
+  ])('%s', (_name, date, time, rollover, expected) => {
+    expect(journalDay(date, time, rollover)).toBe(expected);
   });
 });
 
@@ -41,13 +52,14 @@ describe(ReminderService, () => {
   const user = {
     id: 'u1',
     timezone: NY,
+    dayRolloverHour: 4,
     reminderTime: '20:00',
     lastReminderOn: null as string | null,
     PushSubscriptions: [{ id: 's1', endpoint: 'e', p256dh: 'p', auth: 'a' }],
   };
   const prisma = {
     user: { findMany: jest.fn(), update: jest.fn() },
-    dailySession: { count: jest.fn() },
+    dailySession: { findUnique: jest.fn() },
     pushSubscription: { deleteMany: jest.fn() },
   };
   const sender = { publicKey: 'key' as string | null, send: jest.fn() };
@@ -60,7 +72,7 @@ describe(ReminderService, () => {
     jest.resetAllMocks();
     sender.publicKey = 'key';
     prisma.user.findMany.mockResolvedValue([user]);
-    prisma.dailySession.count.mockResolvedValue(0);
+    prisma.dailySession.findUnique.mockResolvedValue(null);
     sender.send.mockResolvedValue('sent');
   });
 
@@ -80,9 +92,42 @@ describe(ReminderService, () => {
   });
 
   it('stays quiet when the day is already finalized', async () => {
-    prisma.dailySession.count.mockResolvedValue(1);
+    prisma.dailySession.findUnique.mockResolvedValue({
+      status: 'finalized',
+      _count: { Snippets: 3 },
+    });
     await service.run(now);
     expect(sender.send).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    [1, '1 snippet is waiting to become today’s entry.'],
+    [3, '3 snippets are waiting to become today’s entry.'],
+  ])('says how many snippets are waiting (%i)', async (Snippets, body) => {
+    prisma.dailySession.findUnique.mockResolvedValue({
+      status: 'open',
+      _count: { Snippets },
+    });
+    await service.run(now);
+    expect(sender.send).toHaveBeenCalledWith(user.PushSubscriptions[0], {
+      title: 'Wrap up your day',
+      body,
+      url: '/day/2026-12-19',
+    });
+  });
+
+  it('looks at the day before for a reminder set after midnight', async () => {
+    prisma.user.findMany.mockResolvedValue([
+      { ...user, reminderTime: '00:30' },
+    ]);
+    await service.run(new Date('2026-12-20T05:30:00Z'));
+    expect(prisma.dailySession.findUnique).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: {
+          userId_date: { userId: 'u1', date: new Date('2026-12-19T00:00:00Z') },
+        },
+      }),
+    );
   });
 
   it('forgets subscriptions the browser dropped', async () => {
