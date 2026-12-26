@@ -1,9 +1,10 @@
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { verify } from '@node-rs/argon2';
 import { Prisma } from '@prisma/generated';
 import { PrismaService } from '@src/services/prisma.service';
 import { TokenService } from '@src/services/token.service';
+import { SignupGate } from '../shared/signup-gate';
 import { makeUser } from '../shared/user.fixture';
 import { RegisterCommand } from './Register.command';
 import { RegisterHandler } from './Register.handler';
@@ -12,21 +13,28 @@ describe(RegisterHandler, () => {
   let handler: RegisterHandler;
   const prisma = {
     user: { findUnique: jest.fn(), create: jest.fn() },
+    $transaction: jest.fn(),
   };
   const tokenService = { issue: jest.fn() };
+  const gate = { assertAllowed: jest.fn(), claim: jest.fn() };
 
   const command = new RegisterCommand({
     email: '  Me@Example.com ',
     password: 'correct horse battery',
+    invite: 'the-invite',
   });
 
   beforeEach(async () => {
     jest.resetAllMocks();
+    prisma.$transaction.mockImplementation((run: (tx: unknown) => unknown) =>
+      run(prisma),
+    );
     const moduleRef = await Test.createTestingModule({
       providers: [
         RegisterHandler,
         { provide: PrismaService, useValue: prisma },
         { provide: TokenService, useValue: tokenService },
+        { provide: SignupGate, useValue: gate },
       ],
     }).compile();
 
@@ -49,6 +57,7 @@ describe(RegisterHandler, () => {
     await expect(
       verify(data.passwordHash, 'correct horse battery'),
     ).resolves.toBe(true);
+    expect(gate.claim).toHaveBeenCalledWith(prisma, 'the-invite');
     expect(tokenService.issue).toHaveBeenCalledWith(user.id);
     expect(result).toEqual({
       token: 'the-token',
@@ -58,10 +67,22 @@ describe(RegisterHandler, () => {
         timezone: user.timezone,
         dayRolloverHour: user.dayRolloverHour,
         monthlyRecap: false,
+        reminderTime: null,
+        inspirationMode: 'either',
+        weatherLocation: null,
+        temperatureUnit: 'fahrenheit',
         createdAt: user.createdAt,
       },
     });
     expect(result.user).not.toHaveProperty('passwordHash');
+  });
+
+  it('refuses before looking up the email when sign-up is not allowed', async () => {
+    gate.assertAllowed.mockRejectedValue(new ForbiddenException());
+
+    await expect(handler.execute(command)).rejects.toThrow(ForbiddenException);
+    expect(prisma.user.findUnique).not.toHaveBeenCalled();
+    expect(prisma.user.create).not.toHaveBeenCalled();
   });
 
   it('rejects a duplicate email with 409', async () => {

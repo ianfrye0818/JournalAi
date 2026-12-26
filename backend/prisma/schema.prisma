@@ -20,6 +20,19 @@ enum DayStatus {
     finalized
 }
 
+/// What opens each day's entry.
+enum InspirationMode {
+    off
+    quote
+    verse
+    either
+}
+
+enum TemperatureUnit {
+    fahrenheit
+    celsius
+}
+
 model User {
     id              String   @id @default(uuid())
     email           String   @unique
@@ -28,6 +41,14 @@ model User {
     dayRolloverHour Int      @default(4) // local hour a new day starts; a 1am snippet belongs to the previous day
     isActive        Boolean  @default(true)
     monthlyRecap    Boolean  @default(false) // opt-in: the recap email contains journal content
+    reminderTime    String? // `HH:MM` in the user's timezone; null means no evening reminder
+    lastReminderOn  String? // local `YYYY-MM-DD` of the last reminder, so each day gets one
+    inspirationMode InspirationMode @default(either)
+    // The three weather columns are set together; null means entries get no weather.
+    weatherPlace     String?
+    weatherLatitude  Float?
+    weatherLongitude Float?
+    temperatureUnit  TemperatureUnit @default(fahrenheit)
     createdAt       DateTime @default(now())
     updatedAt       DateTime @updatedAt
 
@@ -37,8 +58,27 @@ model User {
     Entries       Entry[]
     StyleProfile  StyleProfile?
     Questions     Question[]
+    PushSubscriptions PushSubscription[]
+    SignupInvites SignupInvite[]
+    Photos        Photo[]
 
     @@map("user")
+}
+
+/// Lets one person create an account.
+model SignupInvite {
+    id        String    @id @default(uuid())
+    tokenHash String    @unique // sha256; the token itself is only shown once
+    expiresAt DateTime
+    usedAt    DateTime?
+    revokedAt DateTime?
+    createdAt DateTime  @default(now())
+    userId    String // who made it
+
+    User User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
+    @@map("signup_invite")
 }
 
 model Snippet {
@@ -75,11 +115,31 @@ model DailySession {
     Questions Question[]
     Entry     Entry?
     Snippets  Snippet[]
+    Photos    Photo[]
 
     User User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
     @@unique([userId, date])
     @@map("daily_session")
+}
+
+// A photo on a day. The file is in the R2 bucket at `<userId>/<id>.jpg`; a row means it's there.
+model Photo {
+    id        String   @id // generated on the device, makes uploads idempotent
+    addedAt   DateTime // when it was added, set by the device; the display order
+    width     Int
+    height    Int
+    size      Int // bytes
+    createdAt DateTime @default(now())
+    sessionId String
+    userId    String
+
+    User    User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+    Session DailySession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
+    @@index([sessionId])
+    @@map("photo")
 }
 
 model Question {
@@ -112,6 +172,8 @@ model Entry {
     mood      String? // short AI impression of the day, e.g. "tired but hopeful"
     model     String? // AI model that wrote aiDraft
     flags     Json?
+    inspiration Json? // EntryInspiration: the quote or verse picked when the entry was first drafted
+    weather     Json? // EntryWeather: a snapshot, so it still reads right years later
     createdAt DateTime @default(now())
     updatedAt DateTime @updatedAt
     userId    String
@@ -148,4 +210,20 @@ model MonthlySummary {
 
     @@unique([userId, month])
     @@map("monthly_summary")
+}
+
+// One browser or installed app that accepts Web Push.
+model PushSubscription {
+    id        String   @id @default(uuid())
+    endpoint  String   @unique // a browser belongs to whoever signed in on it last
+    p256dh    String
+    auth      String
+    createdAt DateTime @default(now())
+    updatedAt DateTime @updatedAt
+    userId    String
+
+    User User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@index([userId])
+    @@map("push_subscription")
 }

@@ -5,6 +5,7 @@ import { FinalizeDayHandler } from './FinalizeDay/FinalizeDay.handler';
 import { GetDayHandler } from './GetDay/GetDay.handler';
 import { ListDaysHandler } from './ListDays/ListDays.handler';
 import { ReopenDayHandler } from './ReopenDay/ReopenDay.handler';
+import { EntryExtrasService } from './shared/entry-extras.service';
 import { StartInterviewRoundHandler } from './StartInterviewRound/StartInterviewRound.handler';
 
 @Module({
@@ -16,6 +17,7 @@ import { StartInterviewRoundHandler } from './StartInterviewRound/StartInterview
     DraftEntryHandler,
     FinalizeDayHandler,
     ReopenDayHandler,
+    EntryExtrasService,
   ],
 })
 export class DaysModule {}

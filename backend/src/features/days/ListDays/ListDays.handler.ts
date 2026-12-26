@@ -9,7 +9,7 @@ import { ListDaysQuery } from './ListDays.query';
 import { ListDaysResponse } from './ListDays.response';
 
 /**
- * Newest first. Days whose snippets were all deleted and that never got an entry are left out, so
+ * Newest first. Days whose snippets were all deleted and that never got an entry or a photo are left out, so
  * the list only shows days with something in them.
  */
 @QueryHandler(ListDaysQuery)
@@ -39,6 +39,7 @@ export class ListDaysHandler implements IQueryHandler<
         OR: [
           { Snippets: { some: { deletedAt: null } } },
           { Entry: { isNot: null } },
+          { Photos: { some: {} } },
         ],
       },
       select: {
