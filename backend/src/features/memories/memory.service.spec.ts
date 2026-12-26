@@ -190,6 +190,30 @@ describe(MemoryService, () => {
     expect(prisma.dailySession.updateMany).toHaveBeenCalledTimes(1);
   });
 
+  it('saves nothing once the lease is taken away while the AI works', async () => {
+    const { service, prisma, ai } = setup();
+    ai.generateStructured.mockImplementation(() => {
+      // What clearing or turning memory off does.
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      return Promise.resolve({ add: [fact('Too late')], update: [] });
+    });
+
+    await service.run(NOW);
+
+    expect(prisma.memory.createMany).not.toHaveBeenCalled();
+    expect(prisma.dailySession.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('leaves out people who turned memory off', async () => {
+    const { service, prisma } = setup();
+    await service.run(NOW);
+    expect(prisma.user.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { isActive: true, memoryEnabled: true },
+      }),
+    );
+  });
+
   it('does nothing without due days, or while another process has the lease', async () => {
     const { service, prisma, ai } = setup();
     prisma.$queryRaw.mockResolvedValueOnce([]);

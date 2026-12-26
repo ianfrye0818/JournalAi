@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ClearMemoriesHandler } from './ClearMemories/ClearMemories.handler';
 import { DeleteMemoryHandler } from './DeleteMemory/DeleteMemory.handler';
 import { ListMemoriesHandler } from './ListMemories/ListMemories.handler';
 import { MemoriesController } from './memories.controller';
@@ -13,6 +14,7 @@ import { UpdateMemoryHandler } from './UpdateMemory/UpdateMemory.handler';
     ListMemoriesHandler,
     UpdateMemoryHandler,
     DeleteMemoryHandler,
+    ClearMemoriesHandler,
   ],
 })
 export class MemoriesModule {}

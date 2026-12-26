@@ -6,6 +6,7 @@ import type { Memory, MemoryPatch } from '@/lib/api/types';
 export const memoriesApi = {
   update: (id: string, patch: MemoryPatch) =>
     api<Memory>(`/memories/${id}`, { method: 'PATCH', body: patch }),
+  clear: () => api<void>('/memories', { method: 'DELETE' }),
   remove: (id: string) => api<void>(`/memories/${id}`, { method: 'DELETE' }),
 };
 

@@ -18,6 +18,9 @@ export class UserResponse {
   @ApiProperty({ description: 'Opted in to the monthly recap email' })
   monthlyRecap!: boolean;
 
+  @ApiProperty({ description: 'Whether the AI keeps facts from past days' })
+  memoryEnabled!: boolean;
+
   @ApiProperty({
     type: String,
     nullable: true,
@@ -52,6 +55,7 @@ export class UserResponse {
       timezone: user.timezone,
       dayRolloverHour: user.dayRolloverHour,
       monthlyRecap: user.monthlyRecap,
+      memoryEnabled: user.memoryEnabled,
       reminderTime: user.reminderTime,
       inspirationMode: user.inspirationMode,
       weatherLocation:
