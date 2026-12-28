@@ -1,4 +1,4 @@
-# JournalAI on a server: the app image plus its own Postgres and Redis.
+# Scraplet on a server: the app image plus its own Postgres and Redis.
 #
 # Put this file and a filled-in .env (copy .env.example) in one folder, load the image
 # (`gunzip -c journalai-amd64.tar.gz | docker load`), then `docker compose up -d`.

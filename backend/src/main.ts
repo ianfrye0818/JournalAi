@@ -13,7 +13,7 @@ import { AppLogger } from './services/applogger.service';
 import { ConfigService } from './services/configService/config.service';
 import { serveWeb } from './web-static';
 
-const logger = new AppLogger('JournalAI');
+const logger = new AppLogger('Scraplet');
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {

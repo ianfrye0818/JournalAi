@@ -15,7 +15,7 @@ export function AppNav() {
       className="fixed inset-x-0 bottom-0 z-30 border-t border-line bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur max-md:in-data-keyboard:hidden md:sticky md:top-0 md:bottom-auto md:border-t-0 md:border-b md:pb-0"
     >
       <div className="mx-auto flex items-center md:max-w-2xl md:gap-2 md:px-4 md:py-2">
-        <span className="mr-auto hidden font-serif text-xl font-medium md:block">JournalAI</span>
+        <span className="mr-auto hidden font-serif text-xl font-medium md:block">Scraplet</span>
         {tabs.map(({ to, label, icon: Icon }) => (
           <Link
             key={to}

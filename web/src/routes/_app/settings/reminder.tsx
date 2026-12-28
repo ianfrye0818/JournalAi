@@ -17,8 +17,8 @@ export const Route = createFileRoute('/_app/settings/reminder')({ component: Rem
 const cantRemind = {
   unsupported: 'This browser can’t show notifications.',
   'needs-install':
-    'On an iPhone or iPad, add JournalAI to your Home Screen first: tap Share, then “Add to Home Screen”, and open it from there.',
-  blocked: 'Notifications are blocked. Allow them for JournalAI in your device or browser settings.',
+    'On an iPhone or iPad, add Scraplet to your Home Screen first: tap Share, then “Add to Home Screen”, and open it from there.',
+  blocked: 'Notifications are blocked. Allow them for Scraplet in your device or browser settings.',
 };
 
 function ReminderSettings() {
