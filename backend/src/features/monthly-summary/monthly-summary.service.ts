@@ -179,7 +179,7 @@ export class MonthlySummaryService {
             },
           ],
         });
-        subject = `Your JournalAI recap — ${period.label}`;
+        subject = `Your Scraplet recap — ${period.label}`;
         text = `${period.label}\n\n${stats}\n\nYour month\n${result.summary}\n\nOverall mood (AI impression)\n${result.mood}\n\nThemes\n${result.themes.map((s) => `• ${s}`).join('\n')}\n\nHighlights\n${result.highlights.map((s) => `• ${s}`).join('\n')}\n\nA question to carry forward\n${result.reflection}${truncated ? '\n\nBased on excerpts; some journal text was omitted for length.' : ''}\n\nMood and themes are AI interpretations of your writing.\n\nStop these emails: ${unsubscribeUrl}`;
         html = `<html><body><main style="max-width:640px;margin:32px auto;font-family:Georgia,serif;line-height:1.7;color:#26352c"><h1>${escapeHtml(period.label)}</h1>${text
           .split('\n\n')

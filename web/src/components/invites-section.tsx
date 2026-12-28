@@ -65,7 +65,7 @@ export function InvitesSection() {
                 variant="secondary"
                 icon={ShareIcon}
                 onClick={() =>
-                  void navigator.share({ title: 'JournalAI', url: link }).catch(() => undefined)
+                  void navigator.share({ title: 'Scraplet', url: link }).catch(() => undefined)
                 }
               >
                 Share

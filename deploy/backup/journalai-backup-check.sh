@@ -1,5 +1,5 @@
 #!/bin/bash
-# Morning check that last night's JournalAI backup exists here and on Unraid.
+# Morning check that last night's Scraplet backup exists here and on Unraid.
 # Sends the app's admins a phone notification if it doesn't.
 set -uo pipefail
 LOCAL=${LOCAL:-$HOME/backups/journalai}
@@ -20,5 +20,5 @@ elif ! recent "$SHARE"; then
 fi
 [ -n "$problem" ] || { log "OK"; exit 0; }
 log "PROBLEM: $problem"
-$ALERT "JournalAI backup problem" "$problem" || log "FAILED: could not send the alert"
+$ALERT "Scraplet backup problem" "$problem" || log "FAILED: could not send the alert"
 exit 1

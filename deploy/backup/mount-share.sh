@@ -1,5 +1,5 @@
 #!/bin/bash
-# One-time setup, run as root: mounts the Unraid share for JournalAI's backups and keeps it
+# One-time setup, run as root: mounts the Unraid share for Scraplet's backups and keeps it
 # mounted across restarts. Asks for the share user's password; safe to run again.
 set -euo pipefail
 [ "$(id -u)" = 0 ] || { echo "Run this with sudo."; exit 1; }

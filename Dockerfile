@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1.7
 #
-# One image for JournalAI: the NestJS API also serves the built web app (PWA) from the same
+# One image for Scraplet: the NestJS API also serves the built web app (PWA) from the same
 # origin. Migrations run on start, then the server listens on $PORT (3000).
 #
 #   docker build --platform linux/amd64 -t journalai:amd64 .

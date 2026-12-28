@@ -19,7 +19,7 @@ export const Route = createFileRoute('/_auth/sign-up')({
 });
 
 const PROBLEMS: Record<SignupProblem, string> = {
-  missing: 'JournalAI is invite-only',
+  missing: 'Scraplet is invite-only',
   not_found: 'This invite link isn’t valid',
   used: 'This invite was already used',
   expired: 'This invite has expired',
@@ -85,7 +85,7 @@ function SignUp() {
   return (
     <Screen title="Start your journal" className="max-w-md">
       <p className="-mt-4 text-ink-2">
-        Capture moments during the day. Tonight, JournalAI helps you write them up.
+        Capture moments during the day. Tonight, Scraplet helps you write them up.
       </p>
       <form className="flex flex-col gap-4" onSubmit={(e) => void submit(e)}>
         <TextField

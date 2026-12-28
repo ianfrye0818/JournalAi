@@ -58,9 +58,9 @@ export class RequestPasswordResetHandler implements ICommandHandler<RequestPassw
     this.email
       .sendEmail({
         to: user.email,
-        subject: 'Your JournalAI reset code',
-        text: `Your JournalAI password reset code is ${code}.\n\nIt expires in 15 minutes. If you didn't ask to reset your password, you can ignore this email.`,
-        html: `<p>Your JournalAI password reset code is</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px">${code}</p><p>It expires in 15 minutes. If you didn't ask to reset your password, you can ignore this email.</p>`,
+        subject: 'Your Scraplet reset code',
+        text: `Your Scraplet password reset code is ${code}.\n\nIt expires in 15 minutes. If you didn't ask to reset your password, you can ignore this email.`,
+        html: `<p>Your Scraplet password reset code is</p><p style="font-size:28px;font-weight:bold;letter-spacing:4px">${code}</p><p>It expires in 15 minutes. If you didn't ask to reset your password, you can ignore this email.</p>`,
       })
       .catch(() =>
         this.logger.error(`Password reset email failed for user ${user.id}`),

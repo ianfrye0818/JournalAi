@@ -4,10 +4,10 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Overview
 
-JournalAI is a three-package repo (no root `package.json` or workspace tooling, so run commands from inside each package):
+Scraplet is a three-package repo (no root `package.json` or workspace tooling, so run commands from inside each package):
 
 - `backend/` is a NestJS 12 API with Prisma 7 (Postgres via `@prisma/adapter-pg`), Redis, and CQRS.
-- `web/` is the React PWA people use (Vite, TanStack Router/Query, Tailwind 4, Base UI, Dexie), at journal.wifrye.net.
+- `web/` is the React PWA people use (Vite, TanStack Router/Query, Tailwind 4, Base UI, Dexie), at scraplet.app.
 - `mobile/` is an Expo SDK 58 / React Native app using Expo Router. No longer shipped; `web/` was ported from it.
 
 The product idea, as the Prisma schema shows: during the day a user captures **Snippets** (text, voice, or share-sheet, synced from the device). Each calendar day is a **DailySession** that moves through `open → interviewing → drafted → finalized`. The AI asks follow-up **Questions**, writes an **Entry** draft (`aiDraft`), and the user edits it into the final `body`. A **StyleProfile** (sample entries plus notes) steers the AI's writing voice. Most feature controllers are still stubs that only have route comments (e.g. `days.controller.ts`: `GET /days/:date`, `GET /days/:date/interview`, `POST /days/:date/draft`, `POST /days/:date/finalize`).
@@ -57,7 +57,7 @@ npm run build       # dist/, including the service worker
 - **Photos** (`src/lib/photos/`) are resized to JPEG on the device, saved to IndexedDB and uploaded by their own sync, so they never hold up snippets. Files of uploaded photos are a cache; pending ones are the only copy.
 - **Updates.** `PwaStatus` offers "A new version is ready" and never reloads by itself. `vite dev` has no service worker, so test PWA behaviour with a build.
 - **Colors** are CSS variables in `src/styles.css`, exposed as Tailwind names (`bg-surface`, `text-ink-2`, `bg-accent`).
-- **Icons**: edit `public/icon.svg`, then `npm run generate-pwa-assets`.
+- **Icons**: replace `scripts/icon-source.png` (512x512), then `npm run generate-pwa-assets`.
 
 ## Deployment
 

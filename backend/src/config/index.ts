@@ -67,8 +67,8 @@ export const createOpenApiConfig = (
 ) => {
   const isDev = configService.get('NODE_ENV') === 'development';
   const swaggerConfig = new DocumentBuilder()
-    .setTitle('JournalAI API')
-    .setDescription('JournalAI API Documentation')
+    .setTitle('Scraplet API')
+    .setDescription('Scraplet API Documentation')
     .setVersion(process.env.VERSION ?? '1.0.0')
     .addGlobalResponse({
       type: BadRequestException,

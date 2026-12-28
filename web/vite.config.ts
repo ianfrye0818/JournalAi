@@ -21,12 +21,13 @@ export default defineConfig({
     VitePWA({
       // Ask before swapping in a new version so half-written text isn't lost.
       registerType: 'prompt',
-      includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png', 'icon.svg'],
+      includeManifestIcons: false,
+      includeAssets: ['favicon.ico', 'apple-touch-icon-180x180.png'],
       manifest: {
-        name: 'JournalAI',
-        short_name: 'Journal',
+        name: 'Scraplet',
+        short_name: 'Scraplet',
         description: 'Capture moments during the day and write them up at night.',
-        theme_color: '#F6F1E8',
+        theme_color: '#7A240B',
         background_color: '#F6F1E8',
         display: 'standalone',
         orientation: 'portrait',
@@ -49,7 +50,8 @@ export default defineConfig({
         // (src/lib/db.ts); API responses are never cached here.
         globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         importScripts: ['push-sw.js'],
-        globIgnores: ['push-sw.js'],
+        // The 512px icons are only for installing, so they aren't worth storing for offline.
+        globIgnores: ['push-sw.js', '*512x512.png'],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
       },

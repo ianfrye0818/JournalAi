@@ -6,7 +6,7 @@ import { UnsubscribeCommand } from './Unsubscribe/Unsubscribe.command';
 import { UnsubscribeRequest } from './Unsubscribe/Unsubscribe.request';
 
 const page = (body: string) =>
-  `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>JournalAI</title></head><body style="max-width:480px;margin:48px auto;padding:0 16px;font-family:Georgia,serif;color:#26352c">${body}</body></html>`;
+  `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scraplet</title></head><body style="max-width:480px;margin:48px auto;padding:0 16px;font-family:Georgia,serif;color:#26352c">${body}</body></html>`;
 
 /** Opened from the recap email, so there is no session; the recap id authorises the change. */
 @ApiExcludeController()

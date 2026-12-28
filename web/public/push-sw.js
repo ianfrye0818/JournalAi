@@ -12,10 +12,10 @@ self.addEventListener('push', (event) => {
     // Not ours or malformed; the fallback text below still shows.
   }
   event.waitUntil(
-    self.registration.showNotification(message.title || 'JournalAI', {
+    self.registration.showNotification(message.title || 'Scraplet', {
       body: message.body || 'Take a moment to journal.',
       // Same tag = replace the earlier notification, and alert again.
-      tag: message.tag || 'journalai',
+      tag: message.tag || 'scraplet',
       renotify: true,
       icon: '/pwa-192x192.png',
       badge: '/pwa-64x64.png',

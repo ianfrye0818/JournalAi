@@ -1,5 +1,5 @@
 #!/bin/bash
-# Nightly JournalAI database backup: one copy here, one on the Unraid share.
+# Nightly Scraplet database backup: one copy here, one on the Unraid share.
 # Photos are in R2, not in here. Exits with an error if either copy can't be made and checked.
 #
 # Restore into an empty database:

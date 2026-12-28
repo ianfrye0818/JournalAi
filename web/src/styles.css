@@ -4,7 +4,7 @@
 @import '@fontsource-variable/newsreader';
 @import '@fontsource-variable/newsreader/wght-italic.css';
 
-/* Light mode is warm paper, dark mode is ink, and both share one terracotta accent. */
+/* Light mode is warm paper, dark mode is ink, and both share one brick-red accent (lightened for dark mode). */
 :root {
   color-scheme: light dark;
   --ink: #1f1b16;
@@ -15,9 +15,9 @@
   --element: #ede6da;
   --selected: #e2d9ca;
   --line: #e3dacb;
-  --accent: #b8532e;
-  --accent-press: #9c4425;
-  --accent-soft: #f3dfd3;
+  --accent: #7a240b;
+  --accent-press: #5e1a07;
+  --accent-soft: #f2dcd3;
   --on-accent: #fffcf6;
   --danger: #b3261e;
   --on-danger: #fffcf6;
@@ -37,9 +37,9 @@
     --element: #23272c;
     --selected: #2d3238;
     --line: #2a2e34;
-    --accent: #e3825c;
-    --accent-press: #ee9a78;
-    --accent-soft: #3a2620;
+    --accent: #e06a4a;
+    --accent-press: #ec8568;
+    --accent-soft: #3d1e15;
     --on-accent: #1a0e09;
     --danger: #f2b8b5;
     --on-danger: #1a0e09;
